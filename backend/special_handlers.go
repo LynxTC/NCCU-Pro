@@ -496,6 +496,7 @@ func postprocessResults(programID string, program Program, studentMajor string, 
 				LimitExceeded:   false,
 				ExceededMessage: msg,
 				PassedCourses:   []StudentCourse{},
+				HideCourseList:  true, // 純計數類別，無獨立課程列表
 			}
 			// 插入在 "群B" 之後
 			insertIdx := -1
@@ -542,6 +543,7 @@ func postprocessResults(programID string, program Program, studentMajor string, 
 			LimitExceeded:   false,
 			ExceededMessage: msg,
 			PassedCourses:   []StudentCourse{},
+			HideCourseList:  true, // 純計數類別，無獨立課程列表
 		}
 
 		insertIdx := -1
@@ -704,6 +706,7 @@ func postprocessResults(programID string, program Program, studentMajor string, 
 				PassedCourses:   []StudentCourse{},
 				LimitExceeded:   false,
 				ExceededMessage: msg,
+				HideCourseList:  true, // 純計數類別，無獨立課程列表
 			})
 		}
 	}

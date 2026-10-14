@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue';
 import CheckResultCard from './components/CheckResultCard.vue';
 import AppModals from './components/AppModals.vue';
 import FileUpload from './components/FileUpload.vue';
+import PaginationControl from './components/PaginationControl.vue';
 
 // --- 狀態管理 ---
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || ''; // 生產環境使用後端網址，開發時空字串由 Vite proxy 轉發
@@ -99,7 +100,7 @@ const startCheck = () => {
     }
 
     if (selectedProgramIds.value.length === 0) {
-        programSelectionStatus.value = '請至少選取一個學分學程';
+        programSelectionStatus.value = '請至少選取一個學程';
         return;
     }
 
@@ -283,38 +284,32 @@ const buttonText = computed(() => {
 });
 
 const selectedProgramsList = computed(() => {
-    const list = [];
-    const seenIds = new Set();
-    for (const college of Object.values(programsByCollege.value)) {
-        for (const [id, program] of Object.entries(college)) {
-            if (selectedProgramIds.value.includes(id) && !seenIds.has(id)) {
-                list.push({ id, name: program.name });
-                seenIds.add(id);
-            }
-        }
-    }
-    return list;
+    return selectedProgramIds.value
+        .map(id => {
+            const p = flatPrograms.value.get(id);
+            return p ? { id, name: p.name } : null;
+        })
+        .filter(Boolean);
+});
+
+// 展平所有學程為 Map<id, program>，供下游 computed O(1) 查找
+const flatPrograms = computed(() => {
+    const map = new Map();
+    for (const college of Object.values(programsByCollege.value))
+        for (const [id, p] of Object.entries(college))
+            map.set(id, p);
+    return map;
 });
 
 // 判斷已選學程中是否含有學分學程（type === 'credit' 或 'specialty'）
-const hasSelectedCredit = computed(() => {
-    for (const college of Object.values(programsByCollege.value)) {
-        for (const [id, program] of Object.entries(college)) {
-            if (selectedProgramIds.value.includes(id) && program.type !== 'micro') return true;
-        }
-    }
-    return false;
-});
+const hasSelectedCredit = computed(() =>
+    selectedProgramIds.value.some(id => flatPrograms.value.get(id)?.type !== 'micro')
+);
 
 // 判斷已選學程中是否含有微學程（type === 'micro'）
-const hasSelectedMicro = computed(() => {
-    for (const college of Object.values(programsByCollege.value)) {
-        for (const [id, program] of Object.entries(college)) {
-            if (selectedProgramIds.value.includes(id) && program.type === 'micro') return true;
-        }
-    }
-    return false;
-});
+const hasSelectedMicro = computed(() =>
+    selectedProgramIds.value.some(id => flatPrograms.value.get(id)?.type === 'micro')
+);
 
 const visibleCheckResults = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
@@ -322,15 +317,8 @@ const visibleCheckResults = computed(() => {
     return checkResults.value.slice(start, end);
 });
 
-const rankedRecommendations = computed(() => {
-    // 直接使用後端回傳的排序與數值 (包含 remainingCredits 與 rank)
-    // 前端不再重新計算，以避免邏輯不一致
-    return recommendationResults.value.map(rec => ({
-        ...rec,
-        remaining: rec.remainingCredits, // 對應 template 使用的欄位名稱
-        rank: rec.rank                   // 使用後端計算的名次
-    }));
-});
+// rankedRecommendations 已移除：template 直接用 recommendationResults，
+// 並以 rec.remainingCredits 取代原先的 rec.remaining alias
 
 const totalPages = computed(() => {
     return Math.ceil(checkResults.value.length / pageSize.value);
@@ -354,21 +342,11 @@ const changePage = (page) => {
 const removeProgram = (id) => {
     selectedProgramIds.value = selectedProgramIds.value.filter(pid => pid !== id);
 
-    // 同步移除檢核結果
-    let programName = '';
-    for (const collegePrograms of Object.values(programsByCollege.value)) {
-        if (collegePrograms[id]) {
-            programName = collegePrograms[id].name;
-            break;
-        }
-    }
-
-    if (programName) {
-        checkResults.value = checkResults.value.filter(res => res.programName !== programName);
-        const maxPage = Math.ceil(checkResults.value.length / pageSize.value) || 1;
-        if (currentPage.value > maxPage) {
-            currentPage.value = maxPage;
-        }
+    // 同步移除檢核結果（以 programID 為唯一鍵，避免同名學程互相影響）
+    checkResults.value = checkResults.value.filter(res => res.programID !== id);
+    const maxPage = Math.ceil(checkResults.value.length / pageSize.value) || 1;
+    if (currentPage.value > maxPage) {
+        currentPage.value = maxPage;
     }
 };
 
@@ -503,7 +481,7 @@ onUnmounted(() => {
                         class="text-stone-500 text-sm italic text-center py-8">
                         尚無符合推薦門檻的學程
                     </div>
-                    <div v-for="rec in rankedRecommendations" :key="rec.programID"
+                    <div v-for="rec in recommendationResults" :key="rec.programID"
                         class="group bg-white p-6 rounded-2xl border border-stone-100 shadow-sm transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative overflow-hidden">
                         <!-- Decorative background accent -->
                         <div class="absolute top-0 left-0 w-1.5 h-full transition-colors duration-300" :class="{
@@ -551,8 +529,9 @@ onUnmounted(() => {
                                 }">
                                     <span
                                         class="text-sm font-sans font-bold text-stone-400 mr-1 tracking-wider">剩餘</span>
-                                    <span :class="rec.remaining < 0.1 ? 'text-4xl text-teal-600 drop-shadow-sm' : ''">{{
-                                        rec.remaining.toFixed(0) }}</span>
+                                    <span
+                                        :class="rec.remainingCredits < 0.1 ? 'text-4xl text-teal-600 drop-shadow-sm' : ''">{{
+                                            rec.remainingCredits.toFixed(0) }}</span>
                                     <span class="text-base font-sans font-medium text-stone-400 ml-1">學分</span>
                                 </div>
                                 <div class="text-xs text-stone-400 uppercase tracking-widest font-medium mt-1">
@@ -749,41 +728,15 @@ onUnmounted(() => {
                         檢核結果將顯示在此處</p>
 
                     <!-- 上方分頁控制 -->
-                    <div v-if="checkResults.length > pageSize"
-                        class="flex flex-col sm:flex-row justify-center items-center gap-4 pb-4">
-                        <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1"
-                            class="px-6 py-2 bg-white border border-stone-200 text-stone-600 font-bold rounded-xl shadow-sm transition-all hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center">
-                            ← 上一頁
-                        </button>
-
-                        <span class="text-stone-600 font-bold font-serif text-lg">第 {{ currentPage }} 頁 / 共 {{
-                            totalPages }}
-                            頁</span>
-
-                        <button @click="changePage(currentPage + 1)" :disabled="currentPage === totalPages"
-                            class="px-6 py-2 bg-white border border-stone-200 text-stone-600 font-bold rounded-xl shadow-sm transition-all hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center">
-                            下一頁 →
-                        </button>
+                    <div v-if="checkResults.length > pageSize" class="pb-4">
+                        <PaginationControl :currentPage="currentPage" :totalPages="totalPages" @change="changePage" />
                     </div>
 
                     <CheckResultCard v-for="result in visibleCheckResults" :key="result.programName" :result="result" />
 
-                    <!-- 分頁控制 -->
-                    <div v-if="checkResults.length > pageSize"
-                        class="flex flex-col sm:flex-row justify-center items-center gap-4 pt-6 pb-2">
-                        <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1"
-                            class="px-6 py-2 bg-white border border-stone-200 text-stone-600 font-bold rounded-xl shadow-sm transition-all hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center">
-                            ← 上一頁
-                        </button>
-
-                        <span class="text-stone-600 font-bold font-serif text-lg">第 {{ currentPage }} 頁 / 共 {{
-                            totalPages }}
-                            頁</span>
-
-                        <button @click="changePage(currentPage + 1)" :disabled="currentPage === totalPages"
-                            class="px-6 py-2 bg-white border border-stone-200 text-stone-600 font-bold rounded-xl shadow-sm transition-all hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center">
-                            下一頁 →
-                        </button>
+                    <!-- 下方分頁控制 -->
+                    <div v-if="checkResults.length > pageSize" class="pt-6 pb-2">
+                        <PaginationControl :currentPage="currentPage" :totalPages="totalPages" @change="changePage" />
                     </div>
                 </div>
             </div>
@@ -922,14 +875,14 @@ onUnmounted(() => {
         leave-to-class="transform opacity-0 translate-x-4">
         <div v-if="notification.show"
             class="fixed top-24 right-4 z-50 max-w-sm w-full bg-white/90 backdrop-blur border-l-4 shadow-2xl rounded-r-xl pointer-events-auto"
-            :class="notification.type === 'success' ? 'border-emerald-500' : 'border-emerald-500'">
+            :class="notification.type === 'success' ? 'border-emerald-500' : 'border-blue-500'">
             <div class="p-4 flex items-start">
                 <div class="flex-shrink-0">
                     <svg v-if="notification.type === 'success'" class="h-6 w-6 text-emerald-500" fill="none"
                         viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
-                    <svg v-else class="h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg v-else class="h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>

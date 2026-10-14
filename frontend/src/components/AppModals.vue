@@ -22,7 +22,8 @@ const emit = defineEmits([
 <template>
     <!-- 免責聲明 Modal -->
     <div v-if="showDisclaimer"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
+        @click.self="emit('update:showDisclaimer', false)">
         <div
             class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all scale-100 text-center border border-stone-100">
             <h3 class="text-2xl font-bold text-emerald-900 mb-4 flex items-center justify-center font-serif">

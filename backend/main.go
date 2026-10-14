@@ -61,6 +61,7 @@ type CategoryResult struct {
 	MissingCourses  []string        `json:"missingCourses"`
 	LimitExceeded   bool            `json:"limitExceeded"`
 	ExceededMessage string          `json:"exceededMessage"`
+	HideCourseList  bool            `json:"hideCourseList"` // 是否隱藏課程列表（用於純計數/群組合算類別）
 }
 
 // 最終檢核結果
