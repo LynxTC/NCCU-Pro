@@ -251,6 +251,24 @@ class TestAdapters(unittest.TestCase):
             ],
         )
 
+    def test_html_respects_base_href(self) -> None:
+        from adapters import _html_to_markdown_and_links
+
+        html = """
+        <html>
+          <head><base href="https://european.nccu.edu.tw/"/></head>
+          <body>
+            <main>
+              <a href="upload/23/doc/41866/rules.pdf">施行細則PDF</a>
+            </main>
+          </body>
+        </html>
+        """
+        _, links = _html_to_markdown_and_links(
+            html, "https://european.nccu.edu.tw/PageDoc/Detail?fid=6640&id=41866"
+        )
+        self.assertEqual(links, ["https://european.nccu.edu.tw/upload/23/doc/41866/rules.pdf"])
+
     def test_docx_and_xlsx_extraction_and_local_files(self) -> None:
         from docx import Document
         from openpyxl import Workbook

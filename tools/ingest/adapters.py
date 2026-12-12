@@ -145,6 +145,9 @@ def _is_attachment_link(href: str) -> bool:
 def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str]]:
     soup = BeautifulSoup(html, "lxml")
 
+    base_tag = soup.find("base", href=True)
+    effective_base = urljoin(base_url, base_tag["href"].strip()) if base_tag else base_url
+
     # Collect candidate attachment links before stripping elements
     seen_links: set[str] = set()
     attachment_urls: list[str] = []
@@ -153,7 +156,7 @@ def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str
         raw = raw.strip()
         if not raw or not _is_attachment_link(raw):
             continue
-        abs_url = normalize_gdrive_url(urljoin(base_url, raw))
+        abs_url = normalize_gdrive_url(urljoin(effective_base, raw))
         if abs_url not in seen_links:
             seen_links.add(abs_url)
             attachment_urls.append(abs_url)
