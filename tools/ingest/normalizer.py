@@ -12,7 +12,7 @@ from google.genai import types
 from adapters import UnifiedSource
 from schema import ExtractionResult
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MAX_MARKDOWN_CHARS = 120_000
 
 SYSTEM_PROMPT = """你是國立政治大學 (NCCU) 學分學程與微學程課程規則結構化專家。
@@ -52,7 +52,7 @@ def extract_program(
     if not api_key:
         raise RuntimeError("環境變數 GEMINI_API_KEY 未設定，請先設定您的 Gemini API Key。")
 
-    resolved_model = model_name or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    resolved_model = (model_name or "").strip() or os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
     client = genai.Client(api_key=api_key)
 
     existing_block = (

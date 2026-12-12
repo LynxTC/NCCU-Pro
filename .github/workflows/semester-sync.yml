@@ -22,6 +22,10 @@ on:
         description: "忽略雜湊快照強制呼叫 Gemini 重新解析 (建議搭配 program_id 與 dry_run 測試)"
         type: boolean
         default: false
+      model:
+        description: "覆寫 Gemini 模型名稱 (留空使用預設 gemini-3.5-flash-lite)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -57,6 +61,7 @@ jobs:
       - name: Run unified program sync
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: |
           ARGS="--report ${{ runner.temp }}/sync_report.md"
           if [ -n "${{ inputs.program_id }}" ]; then
@@ -70,6 +75,9 @@ jobs:
           fi
           if [ "${{ inputs.force }}" = "true" ]; then
             ARGS="$ARGS --force"
+          fi
+          if [ -n "${{ inputs.model }}" ]; then
+            ARGS="$ARGS --model ${{ inputs.model }}"
           fi
           python tools/ingest/cli.py sync $ARGS
           if [ -f "${{ runner.temp }}/sync_report.md" ]; then
