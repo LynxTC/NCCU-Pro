@@ -555,6 +555,8 @@
                 {
                     "category": "族語課程",
                     "min_credits": 4.0,
+                    "require_full_year_pair": true,
+                    "full_year_pair_message": "族語課程須修畢同一語言之第一學期及第二學期方能認列",
                     "courses": [
                         "台灣原住民語言—阿美語",
                         "台灣原住民語言—賽德克語",
@@ -1756,6 +1758,7 @@
             "min_credits": 9.0,
             "description": "至少修滿 9 學分（基礎 3 + 核心 6，同一名老師開設課程至多兩門）",
             "url": "https://eastasia.nccu.edu.tw/PageDoc/Detail?fid=13906&id=35373",
+            "max_per_instructor": 2,
             "general_education_courses": [
                 "東南亞發展與治理",
                 "東南亞社會與人文"
@@ -1884,6 +1887,7 @@
             "min_credits": 12.0,
             "description": "至少修滿 12 學分（基礎 3 + 核心 3 + 進階 6）",
             "url": "https://ici.nccu.edu.tw/PageDoc/Detail?fid=14850&id=41973",
+            "max_per_instructor": 2,
             "requirements": [
                 {
                     "category": "基礎課程",
@@ -2019,7 +2023,7 @@
                     "courses": [
                         "資訊安全與密碼學特論",
                         "數論與高等密碼學",
-                        "數位簽章",
+                        "數位簽章",
                         "密碼協定設計與分析",
                         "進階創新科技技術",
                         "進階資訊系統研發"
@@ -2029,13 +2033,13 @@
                     "category": "應用課程 (Min 3 學分)",
                     "min_credits": 3.0,
                     "courses": [
-                        "物聯網資訊安全技術與實務",
-                        "數位科技安全風險治理與應用",
+                        "物聯網資訊安全技術與實務",
+                        "數位科技安全風險治理與應用",
                         "資安實務應用",
                         "工業物聯網與營運技術安全",
                         "資安檢測技術與實務",
                         "滲透測試實務應用",
-                        "數位鑑識"
+                        "數位鑑識"
                     ]
                 }
             ]
@@ -2068,7 +2072,7 @@
                     "category": "選修課程",
                     "courses": [
                         "跨界實驗室",
-                        "跨界專題－Ｘ計畫",
+                        "跨界專題－X計畫",
                         "尋找心中的創業家",
                         "藝術、自我探索與文化溯源",
                         "校園內的有感體驗設計",

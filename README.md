@@ -126,6 +126,27 @@ program-checker/
 * `data/taica_programs.json`: TAICA 跨院人工智慧學分學程（採用「課程類別池」架構，由 `categories` 定義共用課程池，再由 `programs` 引用）
 * `data/departments_grouped.json`: 系所歸屬定義（用於判斷學生學籍歸屬，檢查是否牴觸學程身分限制）
 
+### **宣告式特殊規則欄位（不需改動 Go 程式碼）**
+
+後端檢核引擎已全面資料驅動，可在 `Program` 或 `requirements[]` 中直接宣告以下選用欄位：
+
+* **學程層級 (`Program`)**：
+  * `general_education_courses`: 通識課程列表（全域至多採計 1 門）
+  * `max_per_instructor`: 同名教師開課認列門數上限（課名可採 `課程名稱(教師名)`）
+  * `mutually_exclusive_groups`: 同性質互斥課群 `string[][]`（每群擇一採計最高學分者）
+  * `course_rules`: 單科/群組限制陣列（支援 `max_credits`、`min_credits`、`max_year`、`min_year`）
+  * `allow_in_progress_courses`: 修習中亦視同已修畢的課程清單
+  * `cross_category_rules`: 跨分類合計門數 (`min_total_count`) 或至少涵蓋群數 (`min_matched_categories`)
+  * `conditional_courses`: 須同時修畢另一分類指定門數始得認列的課程規則
+  * `min_avg_score`: 認列課程最低學分加權平均分數門檻
+  * `major_restriction`: 院別修習身分限制（`mode`: `"only"` 或 `"exclude"`，`college`: 學院名稱）
+* **分類層級 (`requirements[]`)**：
+  * `require_full_year_pair`: 須修畢同一課程上下學期（`-1` 與 `-2`）始得認列
+
+### **一體化課程匯入與每學期自動更新 (`tools/ingest`)**
+
+本專案於 `tools/ingest/` 提供統一的多格式課程匯入管線，並透過 `.github/workflows/semester-sync.yml` 於每年 2 月與 8 月自動檢查各學程官方 `url` 是否異動並開立 Pull Request。詳細操作請參閱 [tools/ingest/README.md](tools/ingest/README.md)。
+
 ### **JSON 結構說明（一般學程）**
 
 若您希望協助更新學程資料，請參考以下欄位定義：

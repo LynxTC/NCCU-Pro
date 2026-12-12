@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/gorilla/mux"
+	"golang.org/x/text/unicode/norm"
 )
 
 // --- 結構定義 (與前端的 JSON 格式對應) ---
@@ -29,24 +30,69 @@ type StudentCourse struct {
 
 // 學程要求中的一個分類
 type ProgramRequirement struct {
-	Category    string   `json:"category"`
-	CategoryRef string   `json:"category_ref,omitempty"`
-	MinCount    int      `json:"min_count"`
-	MaxCount    int      `json:"max_count"`
-	MaxCredits  float64  `json:"max_credits"` // 該分類最高認列學分
-	MinCredits  float64  `json:"min_credits"`
-	Courses     []string `json:"courses"` // 課程名稱列表
+	Category            string   `json:"category"`
+	CategoryRef         string   `json:"category_ref,omitempty"`
+	MinCount            int      `json:"min_count"`
+	MaxCount            int      `json:"max_count"`
+	MaxCredits          float64  `json:"max_credits"` // 該分類最高認列學分
+	MinCredits          float64  `json:"min_credits"`
+	RequireFullYearPair bool     `json:"require_full_year_pair,omitempty"` // 須修畢同一課程上下學期 (-1 與 -2)
+	FullYearPairMessage string   `json:"full_year_pair_message,omitempty"`
+	Courses             []string `json:"courses"` // 課程名稱列表
+}
+
+// 單科/群組課程規則 (學分上下限、修習學年度限制)
+type CourseRule struct {
+	Courses    []string `json:"courses"`
+	MaxCredits float64  `json:"max_credits,omitempty"` // 群組累計最高認列學分
+	MinCredits float64  `json:"min_credits,omitempty"` // 群組累計最低修習學分 (未達則不認列)
+	MaxYear    int      `json:"max_year,omitempty"`    // 至多認列至該學年度 (含)
+	MinYear    int      `json:"min_year,omitempty"`    // 至少須從該學年度 (含) 起修習
+}
+
+// 跨分類合計或涵蓋群數規則
+type CrossCategoryRule struct {
+	Label                string   `json:"label"`
+	Categories           []string `json:"categories"`
+	MinTotalCount        int      `json:"min_total_count,omitempty"`
+	MinMatchedCategories int      `json:"min_matched_categories,omitempty"`
+	InsertAfter          string   `json:"insert_after,omitempty"`
+	FailMessage          string   `json:"fail_message,omitempty"`
+}
+
+// 條件式課程認列規則 (須同時修畢另一分類至少指定門數)
+type ConditionalCourseRule struct {
+	Course           string `json:"course"`
+	TargetCategory   string `json:"target_category"`
+	RequiresCategory string `json:"requires_category"`
+	MinCount         int    `json:"min_count"`
+	FailMessage      string `json:"fail_message,omitempty"`
+}
+
+// 身分/院別限制規則
+type MajorRestriction struct {
+	Mode    string `json:"mode"`    // "only" 或 "exclude"
+	College string `json:"college"` // 對應 departments_grouped.json 中的 category_name
+	Message string `json:"message"`
 }
 
 // 單一學程定義
 type Program struct {
-	Name                    string               `json:"name"`
-	MinCredits              float64              `json:"min_credits"`
-	Description             string               `json:"description"`
-	URL                     string               `json:"url"`
-	Requirements            []ProgramRequirement `json:"requirements"`
-	Type                    string               `json:"type"`                      // "micro" (微學程) or "credit" (學分學程)
-	GeneralEducationCourses []string             `json:"general_education_courses"` // 通識課程列表 (全域限修一門)
+	Name                    string                  `json:"name"`
+	MinCredits              float64                 `json:"min_credits"`
+	Description             string                  `json:"description"`
+	URL                     string                  `json:"url"`
+	Requirements            []ProgramRequirement    `json:"requirements"`
+	Type                    string                  `json:"type"`                      // "micro" (微學程) or "credit" (學分學程)
+	GeneralEducationCourses []string                `json:"general_education_courses"` // 通識課程列表 (全域限修一門)
+	MaxPerInstructor        int                     `json:"max_per_instructor,omitempty"`
+	MutuallyExclusiveGroups [][]string              `json:"mutually_exclusive_groups,omitempty"`
+	CourseRules             []CourseRule            `json:"course_rules,omitempty"`
+	AllowInProgressCourses  []string                `json:"allow_in_progress_courses,omitempty"`
+	CrossCategoryRules      []CrossCategoryRule     `json:"cross_category_rules,omitempty"`
+	ConditionalCourses      []ConditionalCourseRule `json:"conditional_courses,omitempty"`
+	MinAvgScore             float64                 `json:"min_avg_score,omitempty"`
+	MajorRestriction        *MajorRestriction       `json:"major_restriction,omitempty"`
 }
 
 // 檢核結果中的一個分類結果
@@ -129,7 +175,7 @@ type Recommendation struct {
 // --- 全局變數 ---
 var programs map[string]Program
 var programsByCollege map[string]map[string]Program
-var businessMajors map[string]bool
+var collegeMajors map[string]map[string]bool
 
 // --- 輔助函式 ---
 
@@ -254,7 +300,7 @@ func loadPrograms() error {
 	return nil
 }
 
-// 載入系所分類資料 (用於判斷商學院學生)
+// 載入系所分類資料 (用於判斷學生所屬學院)
 func loadDepartments() error {
 	file, err := os.ReadFile("data/departments_grouped.json")
 	if err != nil {
@@ -271,13 +317,38 @@ func loadDepartments() error {
 		return fmt.Errorf("無法解析 departments_grouped.json: %w", err)
 	}
 
-	businessMajors = make(map[string]bool)
-	if group, ok := groups["3"]; ok { // "3" 代表商學院
+	collegeMajors = make(map[string]map[string]bool)
+	for _, group := range groups {
+		if _, exists := collegeMajors[group.CategoryName]; !exists {
+			collegeMajors[group.CategoryName] = make(map[string]bool)
+		}
 		for _, dept := range group.Departments {
-			businessMajors[dept.Name] = true
+			collegeMajors[group.CategoryName][dept.Name] = true
 		}
 	}
 	return nil
+}
+
+// isMajorRestricted 檢查學生所屬學籍是否違反學程院別限制
+func isMajorRestricted(program Program, studentMajor string) (bool, string) {
+	if program.MajorRestriction == nil {
+		return false, ""
+	}
+	r := program.MajorRestriction
+	majors, ok := collegeMajors[r.College]
+	inCollege := ok && majors[studentMajor]
+
+	switch r.Mode {
+	case "only":
+		if !inCollege {
+			return true, r.Message
+		}
+	case "exclude":
+		if inCollege {
+			return true, r.Message
+		}
+	}
+	return false, ""
 }
 
 // 解析並扁平化學生的歷年成績資料。
@@ -300,8 +371,8 @@ func loadStudentData(data []byte) ([]StudentCourse, string, error) {
 	for _, academicYearRecord := range gradeRecordList {
 		if len(academicYearRecord.GradeRecords) > 0 {
 			for _, course := range academicYearRecord.GradeRecords {
-				// 確保所有字串都被清理
-				courseName := strings.TrimSpace(course.CourseName)
+				// 確保所有字串都被清理並進行正規化
+				courseName := normalizeCourseName(course.CourseName)
 				scoreStr := strings.TrimSpace(course.Score)
 				creditStr := strings.TrimSpace(course.Credit)
 				semesterStr := fmt.Sprintf("%s-%s", strings.TrimSpace(course.AcademicYear), strings.TrimSpace(course.Semester))
@@ -340,24 +411,14 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 	}
 
 	// 階段 1: 預處理學程要求
-	localRequirements, programCourseNamesClean, geCourseNames, courseInstructorMap := preprocessRequirements(programID, program)
+	localRequirements, programCourseNamesClean, geCourseNames, courseInstructorMap := preprocessRequirements(program)
 
 	// 階段 2: 篩選並處理課程
-	completedCourses, inProgressCourses := filterAndProcessCourses(programID, courses, &localRequirements, programCourseNamesClean, geCourseNames, courseInstructorMap)
+	completedCourses, inProgressCourses := filterAndProcessCourses(program, courses, &localRequirements, programCourseNamesClean, geCourseNames, courseInstructorMap)
 
 	// 檢查是否有通識課程超限 (用於後續顯示)
 	geLimitExceeded := false
 	if len(program.GeneralEducationCourses) > 0 {
-		geCount := 0
-		for _, c := range completedCourses {
-			if geCourseNames[c.Name] {
-				geCount++
-			}
-		}
-		// filterAndProcessCourses 已經將多餘的通識課程移除，所以這裡我們比較原始數量
-		// 但因為我們沒有保留原始的 relevantPassed，這裡可以用一個簡單的邏輯：
-		// 如果 filterAndProcessCourses 已經處理了，我們其實不需要知道是否超限，除非要顯示警告。
-		// 為了顯示警告，我們可以在這裡重新檢查原始輸入中符合通識的數量。
 		rawGeCount := 0
 		for _, c := range courses {
 			if geCourseNames[c.Name] && c.IsPassed {
@@ -369,51 +430,35 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 		}
 	}
 
-	totalPassedCredits := 0.0 // 將由後續計算有效學分決定
+	// 步驟 2 & 3: 檢核分類要求與有效學分 (統一透過通用規則引擎處理)
+	categoryResults, totalPassedCredits := processStandardRequirements(program, localRequirements, completedCourses)
 
-	// 步驟 2 & 3: 檢核分類要求 (門數) 和總學分
-	categoryResults := []CategoryResult{}
-
-	// 特殊處理：管理會計專業學程 (management_accounting)
-	isManagementAccounting := programID == "management_accounting"
-
-	if isManagementAccounting {
-		var isMet bool
-		categoryResults, isMet, totalPassedCredits = processManagementAccounting(program, completedCourses)
-		// allCategoriesMet 將在 postprocessResults 中統一計算
-		_ = isMet
-	} else {
-		// 一般學程邏輯：呼叫 special_handlers.go 中的函式
-		categoryResults, totalPassedCredits = processStandardRequirements(localRequirements, completedCourses)
-
-		// 如果有通識課程超限，加入一個額外的分類結果顯示
-		if len(program.GeneralEducationCourses) > 0 && geLimitExceeded {
-			// 找出被採計的通識課程 (在 filterAndProcessCourses 中已處理為僅剩一門或零門)
-			var gePassed []StudentCourse
-			for _, c := range completedCourses {
-				if geCourseNames[c.Name] {
-					gePassed = append(gePassed, c)
-				}
+	// 如果有通識課程超限，加入一個額外的分類結果顯示
+	if len(program.GeneralEducationCourses) > 0 && geLimitExceeded {
+		var gePassed []StudentCourse
+		for _, c := range completedCourses {
+			if geCourseNames[c.Name] {
+				gePassed = append(gePassed, c)
 			}
-			geCredits := 0.0
-			for _, c := range gePassed {
-				geCredits += c.Credit
-			}
-			categoryResults = append(categoryResults, CategoryResult{
-				Category:        "通識課程 (全域限制)",
-				RequiredCount:   1, // 顯示限制
-				PassedCount:     len(gePassed),
-				PassedCredits:   geCredits,
-				IsMet:           true,
-				PassedCourses:   gePassed,
-				LimitExceeded:   true,
-				ExceededMessage: "通識課程認列以一門為限 (已自動採計最高分者)",
-			})
 		}
+		geCredits := 0.0
+		for _, c := range gePassed {
+			geCredits += c.Credit
+		}
+		categoryResults = append(categoryResults, CategoryResult{
+			Category:        "通識課程 (全域限制)",
+			RequiredCount:   1,
+			PassedCount:     len(gePassed),
+			PassedCredits:   geCredits,
+			IsMet:           true,
+			PassedCourses:   gePassed,
+			LimitExceeded:   true,
+			ExceededMessage: "通識課程認列以一門為限 (已自動採計最高學分者)",
+		})
 	}
 
-	// 階段 3: 後處理 (跨群檢核、平均成績、系所限制等)
-	categoryResults, allCategoriesMet, restrictionMessage, avgScoreRequired, avgScoreStr, avgScoreMet, avgScoreThreshold, totalPassedCredits := postprocessResults(programID, program, studentMajor, categoryResults, totalPassedCredits)
+	// 階段 3: 後處理 (條件課程、跨群檢核、平均成績、系所限制等)
+	categoryResults, allCategoriesMet, restrictionMessage, avgScoreRequired, avgScoreStr, avgScoreMet, avgScoreThreshold, totalPassedCredits := postprocessResults(program, studentMajor, categoryResults, totalPassedCredits)
 
 	// 步驟 4: 總結
 	totalCreditsMet := totalPassedCredits >= program.MinCredits
@@ -536,15 +581,7 @@ func recommendProgramsHandler(w http.ResponseWriter, r *http.Request) {
 	var recommendations []Recommendation
 
 	for id, program := range programs {
-		isRestricted := false
-		// 若為外語專長商管學分學程且學生為商學院學生，則排除於推薦列表
-		if id == "foreign_language_student_business_primer" && businessMajors[major] {
-			isRestricted = true
-		}
-		// 若為管理會計專業學程且學生非商學院學生，則排除於推薦列表
-		if id == "management_accounting" && !businessMajors[major] {
-			isRestricted = true
-		}
+		isRestricted, _ := isMajorRestricted(program, major)
 
 		result := checkProgramCompletion(id, studentCourses, major)
 
@@ -663,9 +700,23 @@ func recommendProgramsHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(topRecommendations)
 }
 
-// 輔助函式：標準化課程名稱，確保比對準確
+// 輔助函式：標準化課程名稱 (清理空白、全形英數與 PDF 常見 CJK 相容表意字元，並保留中文全形標點)，確保比對準確
 func normalizeCourseName(name string) string {
-	return strings.TrimSpace(name)
+	var b strings.Builder
+	b.Grow(len(name))
+	for _, r := range name {
+		switch {
+		case r == '\u3000':
+			b.WriteByte(' ')
+		case (r >= '０' && r <= '９') || (r >= 'Ａ' && r <= 'Ｚ') || (r >= 'ａ' && r <= 'ｚ'):
+			b.WriteRune(r - 0xFEE0)
+		case (r >= 0xF900 && r <= 0xFAFF) || (r >= 0x2F800 && r <= 0x2FA1F):
+			b.WriteString(norm.NFKC.String(string(r)))
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return strings.TrimSpace(b.String())
 }
 
 // 簡單的 CORS 中間件範例

@@ -1,0 +1,96 @@
+"""Single LLM normalization core using Gemini Structured Output."""
+
+from __future__ import annotations
+
+import json
+import os
+from typing import Any, Optional
+
+from google import genai
+from google.genai import types
+
+from adapters import UnifiedSource
+from schema import ExtractionResult
+
+DEFAULT_MODEL = "gemini-2.5-flash"
+MAX_MARKDOWN_CHARS = 120_000
+
+SYSTEM_PROMPT = """你是國立政治大學 (NCCU) 學分學程與微學程課程規則結構化專家。
+你的任務是將異質的學程公告內容（網頁 Markdown、PDF 原檔、Word/Excel 表格、或截圖）精準轉換為系統統一的 JSON Schema。
+
+請嚴格遵守以下規則：
+1. **鎖定目標學程**：如果來源文件同時列出多個學程（例如「學士班 vs 碩士班」或「人工智慧/多媒體/資安」），**只萃取目標學程名稱 (`target_program_name`) 對應的規則與課程**，切勿混入其他學程的課程。
+2. **純淨課程名稱**：
+   - `courses` 陣列只放「純課程名稱」，不要包含學分數、開課系所、選必別、教師名或備註。
+   - **唯一例外**：若該學程規定「同一位教師開設之課程至多認列 N 門」（`max_per_instructor > 0`），才在課程名稱後方加上半形括號教師名，例如 `東南亞發展與治理(楊昊)`。
+   - 若一格內寫「A 或 B」、「A / B」代表兩門不同課名且各自獨立存在於選課系統，請拆分為兩筆課名。
+3. **保留既有分類架構**：若提供 `existing_program` JSON，請優先沿用其 `requirements[].category` 命名，僅補充或修正對應分類內的課程與數字；若官網確實新增或重組分類才調整，並在 `change_summary` 說明。
+4. **安全加法原則 (Additive-first)**：若 `existing_program` 中有舊課程未出現在新文件中，仍請在 `removed_courses` 明確列出（可能是已停開但舊生仍認列的課程）。
+5. **將特殊規則直接對應至宣告式欄位**（不要留給人工寫程式）：
+   - 通識課程（全學程至多認列一門）→ 同時列入 `general_education_courses` 與對應分類 `courses`。
+   - 同教師限修 N 門 → 設定 `max_per_instructor`。
+   - 互斥課程群組擇一認列（例如「計算機概論/計算機程式設計/計算機程式」擇一）→ 設定 `mutually_exclusive_groups`。
+   - 單科或群組學分上限/下限或修習學年限制 → 設定 `course_rules` (`max_credits`, `min_credits`, `max_year`, `min_year`)。
+   - 須修畢同一語言/課程上下學期 (-1 與 -2) → 在該分類設定 `require_full_year_pair: true`。
+   - 跨分類合計至少 N 門或至少涵蓋 N 群 → 設定 `cross_category_rules`。
+   - 條件式課程（修 A 課須同時修 B 分類至少 1 門）→ 設定 `conditional_courses`。
+   - 修習中視同已修畢 → 設定 `allow_in_progress_courses`。
+   - 最低平均成績門檻 → 設定 `min_avg_score`。
+   - 院別修習資格限制（限商學院 / 限非商學院）→ 設定 `major_restriction`。
+6. **無法表達的規定**：若公告有上述欄位仍無法精準表達的特殊條文（例如「須先通過程式檢定」、「須參加講座 6 場」），請寫入 `rule_warnings` 提醒人工複核。
+"""
+
+
+def extract_program(
+    source: UnifiedSource,
+    program_name: str,
+    existing_program: Optional[dict[str, Any]] = None,
+    model_name: Optional[str] = None,
+) -> ExtractionResult:
+    """Normalize a UnifiedSource into an ExtractionResult via Gemini."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("環境變數 GEMINI_API_KEY 未設定，請先設定您的 Gemini API Key。")
+
+    resolved_model = model_name or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    client = genai.Client(api_key=api_key)
+
+    existing_block = (
+        json.dumps(existing_program, ensure_ascii=False, indent=2)
+        if existing_program is not None
+        else "null (此為全新匯入的學程)"
+    )
+
+    markdown_body = source.markdown_text
+    if len(markdown_body) > MAX_MARKDOWN_CHARS:
+        markdown_body = markdown_body[:MAX_MARKDOWN_CHARS] + "\n\n...[內容過長已截斷]..."
+
+    prompt_text = (
+        f"目標學程名稱 (target_program_name): {program_name}\n"
+        f"資料來源 (source): {source.source_label}\n\n"
+        f"### 現有學程 JSON (existing_program)\n```json\n{existing_block}\n```\n\n"
+        f"### 最新來源文件文字/表格 (Markdown)\n{markdown_body or '(無文字內容，請直接解析附加之 PDF/圖片檔案)'}\n"
+    )
+
+    contents: list[Any] = [prompt_text]
+    for att in source.attachments:
+        contents.append(types.Part.from_bytes(data=att.data, mime_type=att.mime_type))
+
+    response = client.models.generate_content(
+        model=resolved_model,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            response_schema=ExtractionResult,
+            temperature=0.1,
+        ),
+    )
+
+    if getattr(response, "parsed", None) is not None and isinstance(response.parsed, ExtractionResult):
+        return response.parsed
+
+    raw_text = (response.text or "").strip()
+    if not raw_text:
+        raise RuntimeError("Gemini 回傳空白內容，無法解析結構化結果。")
+    return ExtractionResult.model_validate_json(raw_text)

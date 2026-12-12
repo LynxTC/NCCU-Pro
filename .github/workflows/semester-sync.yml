@@ -1,0 +1,92 @@
+name: Semester Program Auto-Sync
+
+on:
+  schedule:
+    # 每年 2/15 與 8/15 台灣時間 10:00 (UTC 02:00) 自動檢查學程更新
+    - cron: "0 2 15 2,8 *"
+  workflow_dispatch:
+    inputs:
+      program_id:
+        description: "僅同步指定學程 ID (留空表示檢查全部學程)"
+        required: false
+        default: ""
+      init_snapshots:
+        description: "僅建立/重設雜湊快照基線 (不呼叫 Gemini)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "僅輸出更新報告，不寫入檔案與開立 PR"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/ingest/requirements.txt
+
+      - name: Install ingestion dependencies
+        run: pip install -r tools/ingest/requirements.txt
+
+      - name: Check Gemini API key
+        if: ${{ !inputs.init_snapshots }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Missing GEMINI_API_KEY repository secret. Please add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Run unified program sync
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          ARGS="--report ${{ runner.temp }}/sync_report.md"
+          if [ -n "${{ inputs.program_id }}" ]; then
+            ARGS="$ARGS --only ${{ inputs.program_id }}"
+          fi
+          if [ "${{ inputs.init_snapshots }}" = "true" ]; then
+            ARGS="$ARGS --init-snapshots"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          python tools/ingest/cli.py sync $ARGS
+
+      - name: Validate updated JSON schemas
+        run: python tools/ingest/cli.py validate
+
+      - name: Set up Go & run backend tests
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+
+      - name: Run Go unit tests
+        working-directory: backend
+        run: go test -v ./...
+
+      - name: Create Pull Request
+        if: ${{ !inputs.dry_run }}
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(data): 每學期學程課程自動同步更新"
+          branch: chore/semester-program-sync
+          delete-branch: true
+          title: "chore(data): 每學期學程認列課程自動更新"
+          body-path: ${{ runner.temp }}/sync_report.md
+          labels: |
+            automated-pr
+            programs-update

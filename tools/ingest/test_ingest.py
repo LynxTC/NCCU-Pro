@@ -1,0 +1,333 @@
+"""Unit tests for the NCCU-Pro ingestion, normalization, and safe-merge pipeline."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+import unittest
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+INGEST_DIR = Path(__file__).resolve().parent
+DATA_DIR = INGEST_DIR.parents[1] / "backend" / "data"
+if str(INGEST_DIR) not in sys.path:
+    sys.path.insert(0, str(INGEST_DIR))
+
+from merger import normalize_text, safe_merge_program, validate_all_data_files  # noqa: E402
+
+
+def _has_module(name: str) -> bool:
+    return importlib.util.find_spec(name) is not None
+
+
+HAS_ADAPTER_DEPS = all(
+    _has_module(m) for m in ("httpx", "bs4", "lxml", "markdownify", "docx", "openpyxl")
+)
+HAS_PYDANTIC = _has_module("pydantic")
+
+
+@dataclass
+class _ProgramStub:
+    payload: dict[str, Any]
+
+    def model_dump(self) -> dict[str, Any]:
+        return self.payload
+
+
+@dataclass
+class _ExtractionStub:
+    program: _ProgramStub
+    change_summary: str = "test update"
+    removed_courses: list[str] = field(default_factory=list)
+    rule_warnings: list[str] = field(default_factory=list)
+    confidence: str = "high"
+
+
+class TestNormalizationAndValidation(unittest.TestCase):
+    def test_normalize_text_preserves_cjk_punctuation(self) -> None:
+        self.assertEqual(normalize_text("  程式設計類課程  "), "程式設計類課程")
+        self.assertEqual(normalize_text("機率與統計"), "機率與統計")
+        self.assertEqual(normalize_text("\u3000數位鑑識\u3000"), "數位鑑識")
+        self.assertEqual(normalize_text("\uf981性"), "女性")
+        self.assertEqual(normalize_text("\ufa01量"), "度量")
+        self.assertEqual(normalize_text("１９世紀Ｘ計畫"), "19世紀X計畫")
+        self.assertEqual(normalize_text("計算機程式設計（一）：基礎"), "計算機程式設計（一）：基礎")
+
+    def test_validate_real_backend_data(self) -> None:
+        errors = validate_all_data_files(DATA_DIR)
+        self.assertEqual(errors, [], f"預期真實資料全部通過驗證，實際錯誤: {errors}")
+
+    def test_validate_catches_typos_and_compat_chars(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            bad_program = {
+                "商學院": {
+                    "sample": {
+                        "name": "測試學程",
+                        "min_credits": 9.0,
+                        "typo_field": True,
+                        "requirements": [
+                            {
+                                "category": "必修",
+                                "courses": ["數位鑑\uf9fc"],
+                            }
+                        ],
+                    }
+                }
+            }
+            (tmp_dir / "credit_programs.json").write_text(
+                json.dumps(bad_program, ensure_ascii=False), encoding="utf-8"
+            )
+            for fn in ("micro_programs.json", "commerce_specialty_programs.json"):
+                (tmp_dir / fn).write_text("{}", encoding="utf-8")
+            (tmp_dir / "taica_programs.json").write_text(
+                '{"categories": {}, "programs": {}}', encoding="utf-8"
+            )
+            (tmp_dir / "departments_grouped.json").write_text("{}", encoding="utf-8")
+
+            errors = validate_all_data_files(tmp_dir)
+            joined = "\n".join(errors)
+            self.assertIn("typo_field", joined)
+            self.assertIn("數位鑑", joined)
+
+
+class TestSafeMergeProgram(unittest.TestCase):
+    def test_additive_first_preserves_old_courses_rules_and_categories(self) -> None:
+        existing = {
+            "name": "金融科技專長學程",
+            "min_credits": 15.0,
+            "description": "舊說明",
+            "url": "https://example.nccu.edu.tw/fintech",
+            "mutually_exclusive_groups": [["計算機概論", "計算機程式設計"]],
+            "major_restriction": {
+                "mode": "only",
+                "college": "商學院",
+                "message": "僅限商學院學生",
+            },
+            "requirements": [
+                {
+                    "category": "必修課程",
+                    "min_credits": 3.0,
+                    "courses": ["金融科技導論", "已停開舊課"],
+                },
+                {
+                    "category": "舊保留分類",
+                    "min_count": 1,
+                    "courses": ["歷史認列課"],
+                },
+            ],
+        }
+        extraction = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "金融科技專長學程",
+                    "min_credits": 15.0,
+                    "description": "新說明",
+                    "url": "",
+                    "requirements": [
+                        {
+                            "category": "必修課程",
+                            "min_credits": 3.0,
+                            "courses": ["金融科技導論", "生成式ＡＩ應用"],
+                        }
+                    ],
+                }
+            ),
+            removed_courses=["已停開舊課"],
+            rule_warnings=["新增選修限制待確認"],
+        )
+
+        merged, summary = safe_merge_program(existing, extraction, allow_delete=False)
+        self.assertTrue(summary.changed)
+        self.assertEqual(merged["url"], "https://example.nccu.edu.tw/fintech")
+        self.assertIn("mutually_exclusive_groups", merged)
+        self.assertIn("major_restriction", merged)
+        self.assertEqual(
+            merged["requirements"][0]["courses"],
+            ["金融科技導論", "已停開舊課", "生成式AI應用"],
+        )
+        self.assertEqual(len(merged["requirements"]), 2)
+        self.assertEqual(merged["requirements"][1]["category"], "舊保留分類")
+        self.assertIn("[必修課程] 生成式AI應用", summary.added_courses)
+        self.assertIn("[必修課程] 已停開舊課", summary.missing_from_new)
+        self.assertTrue(any("舊保留分類" in w for w in summary.warnings))
+        self.assertIn("新增選修限制待確認", summary.warnings)
+
+    def test_allow_delete_removes_unlisted_courses_and_categories(self) -> None:
+        existing = {
+            "name": "測試學程",
+            "min_credits": 6.0,
+            "requirements": [
+                {"category": "必修", "courses": ["課A", "課B"]},
+                {"category": "舊分類", "courses": ["課C"]},
+            ],
+        }
+        extraction = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "測試學程",
+                    "min_credits": 6.0,
+                    "requirements": [{"category": "必修", "courses": ["課B", "課D"]}],
+                }
+            )
+        )
+        merged, _ = safe_merge_program(existing, extraction, allow_delete=True)
+        self.assertEqual(len(merged["requirements"]), 1)
+        self.assertEqual(merged["requirements"][0]["courses"], ["課B", "課D"])
+
+    def test_new_program_initializes_compact_dict(self) -> None:
+        extraction = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "新學程",
+                    "min_credits": 9.0,
+                    "description": "修滿 9 學分",
+                    "url": "https://example.nccu.edu.tw/new",
+                    "requirements": [
+                        {
+                            "category": "選修",
+                            "min_credits": 9.0,
+                            "courses": ["課程類一", "課程類一"],
+                        }
+                    ],
+                }
+            )
+        )
+        merged, summary = safe_merge_program(None, extraction)
+        self.assertTrue(summary.changed)
+        self.assertEqual(merged["requirements"][0]["courses"], ["課程類一"])
+        self.assertEqual(summary.added_courses, ["課程類一"])
+
+
+@unittest.skipUnless(HAS_ADAPTER_DEPS, "Optional adapter dependencies not installed")
+class TestAdapters(unittest.TestCase):
+    def test_normalize_gdrive_url(self) -> None:
+        from adapters import normalize_gdrive_url
+
+        self.assertEqual(
+            normalize_gdrive_url("https://drive.google.com/file/d/1AbC_xyz-99/view?usp=sharing"),
+            "https://drive.google.com/uc?export=download&id=1AbC_xyz-99",
+        )
+        self.assertEqual(
+            normalize_gdrive_url("https://www.nccu.edu.tw/test.pdf"),
+            "https://www.nccu.edu.tw/test.pdf",
+        )
+
+    def test_html_to_markdown_and_links(self) -> None:
+        from adapters import _html_to_markdown_and_links
+
+        html = """
+        <html>
+          <head><script>alert(1)</script><style>.x{}</style></head>
+          <body>
+            <nav>導覽列應該被移除</nav>
+            <main>
+              <h1>金融科技學程</h1>
+              <table><tr><th>科目</th><th>學分</th></tr><tr><td>程式設計</td><td>3</td></tr></table>
+              <a href="/uploads/rules.pdf">課程表PDF</a>
+              <a href="DownloadFile.ashx?id=123">下載Word</a>
+              <a href="https://drive.google.com/file/d/abc123/view">雲端附件</a>
+              <a href="mailto:test@nccu.edu.tw">Email</a>
+            </main>
+            <footer>頁尾應該被移除</footer>
+          </body>
+        </html>
+        """
+        md_text, links = _html_to_markdown_and_links(html, "https://example.nccu.edu.tw/page/1")
+        self.assertIn("金融科技學程", md_text)
+        self.assertIn("程式設計", md_text)
+        self.assertNotIn("導覽列應該被移除", md_text)
+        self.assertNotIn("頁尾應該被移除", md_text)
+        self.assertEqual(
+            links,
+            [
+                "https://example.nccu.edu.tw/uploads/rules.pdf",
+                "https://example.nccu.edu.tw/page/DownloadFile.ashx?id=123",
+                "https://drive.google.com/uc?export=download&id=abc123",
+            ],
+        )
+
+    def test_docx_and_xlsx_extraction_and_local_files(self) -> None:
+        from docx import Document
+        from openpyxl import Workbook
+
+        from adapters import _extract_docx_markdown, _extract_xlsx_markdown, load_local_file, load_raw_text
+
+        doc = Document()
+        doc.add_paragraph("微學程修業規定")
+        tbl = doc.add_table(rows=2, cols=2)
+        tbl.cell(0, 0).text = "科目名稱"
+        tbl.cell(0, 1).text = "學分"
+        tbl.cell(1, 0).text = "資料探勘"
+        tbl.cell(1, 1).text = "3"
+        docx_buf = io.BytesIO()
+        doc.save(docx_buf)
+        docx_md = _extract_docx_markdown(docx_buf.getvalue())
+        self.assertIn("微學程修業規定", docx_md)
+        self.assertIn("| 資料探勘 | 3 |", docx_md)
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "認列科目"
+        ws.append(["科目", "必選修"])
+        ws.append(["機器學習", "選修"])
+        xlsx_buf = io.BytesIO()
+        wb.save(xlsx_buf)
+        xlsx_md = _extract_xlsx_markdown(xlsx_buf.getvalue())
+        self.assertIn("### 工作表: 認列科目", xlsx_md)
+        self.assertIn("| 機器學習 | 選修 |", xlsx_md)
+
+        src1 = load_raw_text("  課程A\n\n課程B  ")
+        src2 = load_raw_text("課程A 課程B")
+        self.assertEqual(src1.content_hash, src2.content_hash)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf_path = Path(tmp) / "sample.pdf"
+            pdf_path.write_bytes(b"%PDF-1.4\n%test\n")
+            pdf_src = load_local_file(pdf_path)
+            self.assertIsNone(pdf_src.error)
+            self.assertEqual(len(pdf_src.attachments), 1)
+            self.assertEqual(pdf_src.attachments[0].mime_type, "application/pdf")
+            self.assertTrue(pdf_src.content_hash)
+
+
+@unittest.skipUnless(HAS_PYDANTIC, "pydantic not installed")
+class TestPydanticSchemaInterop(unittest.TestCase):
+    def test_extraction_result_validates_and_merges(self) -> None:
+        from schema import ExtractionResult
+
+        payload = {
+            "program": {
+                "name": "測試跨領域學程",
+                "min_credits": 12.0,
+                "description": "修畢 12 學分",
+                "url": "https://example.nccu.edu.tw",
+                "requirements": [
+                    {"category": "必修課程", "min_credits": 6.0, "courses": ["程式設計", "資料結構"]}
+                ],
+                "cross_category_rules": [
+                    {
+                        "label": "跨群要求",
+                        "categories": ["必修課程"],
+                        "min_total_count": 2,
+                    }
+                ],
+            },
+            "change_summary": "新增兩門課",
+            "removed_courses": [],
+            "rule_warnings": [],
+            "confidence": "high",
+        }
+        res = ExtractionResult.model_validate(payload)
+        merged, summary = safe_merge_program(None, res)
+        self.assertTrue(summary.changed)
+        self.assertEqual(merged["name"], "測試跨領域學程")
+        self.assertEqual(merged["cross_category_rules"][0]["min_total_count"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

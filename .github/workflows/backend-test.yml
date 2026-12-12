@@ -1,0 +1,41 @@
+name: Backend Tests & Schema Validation
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "backend/**"
+      - "tools/ingest/**"
+      - ".github/workflows/backend-test.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "tools/ingest/**"
+      - ".github/workflows/backend-test.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+
+      - name: Run Go unit tests
+        working-directory: backend
+        run: go test -v ./...
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate program JSON schemas & NFKC cleanliness
+        run: python tools/ingest/cli.py validate
+
+      - name: Run Python ingestion unit tests
+        run: python -m unittest discover -s tools/ingest -p "test_*.py" -v

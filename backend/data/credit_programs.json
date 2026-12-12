@@ -218,6 +218,8 @@
                 {
                     "category": "語言領域（群修）",
                     "min_credits": 6.0,
+                    "require_full_year_pair": true,
+                    "full_year_pair_message": "須修畢同一語言之第一學期及第二學期課程（如：初級越語 上/下學期）",
                     "courses": [
                         "初級越語",
                         "初級印尼語",
@@ -886,6 +888,29 @@
             "min_credits": 15.0,
             "description": "修習認列科目達 15 學分",
             "url": "https://www.ftrc.nccu.edu.tw/fintech/display/4",
+            "mutually_exclusive_groups": [
+                [
+                    "計算機概論",
+                    "計算機程式設計",
+                    "計算機程式"
+                ],
+                [
+                    "資料庫管理",
+                    "資料庫應用"
+                ]
+            ],
+            "cross_category_rules": [
+                {
+                    "label": "群A + 群B 總修習門數",
+                    "categories": [
+                        "群A：資訊課程",
+                        "群B：金融課程"
+                    ],
+                    "min_total_count": 2,
+                    "insert_after": "群B：金融課程",
+                    "fail_message": "群A與群B合計須至少修習 2 門"
+                }
+            ],
             "requirements": [
                 {
                     "category": "群A：資訊課程",
@@ -1224,6 +1249,20 @@
             "min_credits": 15.0,
             "description": "修習認列科目達 15 學分（必修 5 + 群修 10，四群至少選兩群，每群不得修多於 6 學分）",
             "url": "https://in.nccu.edu.tw/PageDoc/Detail?fid=13845&id=34966",
+            "cross_category_rules": [
+                {
+                    "label": "跨群選修要求 (A-D群至少兩群)",
+                    "categories": [
+                        "群A",
+                        "群B",
+                        "群C",
+                        "群D"
+                    ],
+                    "min_matched_categories": 2,
+                    "insert_after": "群D",
+                    "fail_message": "須於群A至群D中至少修習兩群課程"
+                }
+            ],
             "requirements": [
                 {
                     "category": "必修課程",
@@ -1667,7 +1706,7 @@
                         "藝術與科技教育",
                         "數位人文與AI",
                         "原住民族教育",
-                        "跨界專題－Ｘ計畫Plus",
+                        "跨界專題－X計畫Plus",
                         "給創作者的創造力",
                         "音樂社會學：樂手、作品與創業",
                         "博物館管理與經營",
@@ -1677,12 +1716,12 @@
                         "社群媒體概論",
                         "臺灣流行文化：國族、日常生活與展演",
                         "動作的表演、表達與創造力",
-                        "媒介記憶與ＡＩ生成",
+                        "媒介記憶與AI生成",
                         "創新科技與應用",
                         "用外語說臺灣",
                         "教育創新與創業專題",
                         "AIGC生成圖像基礎：Midjourney創作入門",
-                        "１９世紀西方人在臺灣的旅行圖像",
+                        "19世紀西方人在臺灣的旅行圖像",
                         "XR與5G實務應用",
                         "XR實境技術及5G應用",
                         "地方創生—大文山茶產業與文化傳播"
@@ -1791,6 +1830,31 @@
             "min_credits": 21.0,
             "description": "修習認列科目達 21 學分（非自身所屬學院之專業必選修科目，應至少有9學分，且商學院、法學院及理學院/資訊學院所開科目至少須各修習一科）",
             "url": "https://phys.nccu.edu.tw/PageDoc/Detail?fid=4295&id=14622",
+            "course_rules": [
+                {
+                    "courses": [
+                        "微積分"
+                    ],
+                    "max_credits": 2.0
+                },
+                {
+                    "courses": [
+                        "民法概要",
+                        "民法總則",
+                        "民法債編總論（一）",
+                        "民法債編總論（二）"
+                    ],
+                    "max_credits": 6.0
+                },
+                {
+                    "courses": [
+                        "普通物理學實驗",
+                        "普通物理學實驗（一）",
+                        "普通物理學實驗（二）"
+                    ],
+                    "max_credits": 2.0
+                }
+            ],
             "requirements": [
                 {
                     "category": "微積分（最多認列 2 學分）",
@@ -1851,6 +1915,11 @@
             "min_credits": 21.0,
             "description": "修習認列科目達 21 學分（必修 12 + 群修 9）",
             "url": "https://foreign.perdo.nccu.edu.tw/course",
+            "major_restriction": {
+                "mode": "exclude",
+                "college": "商學院",
+                "message": "本學程限定非商學院學生修習（商學院學生無法申請）"
+            },
             "requirements": [
                 {
                     "category": "必修課程",
@@ -1883,6 +1952,14 @@
             "min_credits": 15.0,
             "description": "修習認列科目達 15 學分（必修 3 + 選修 12，選修各課群至少一門）",
             "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=14432&id=38285",
+            "course_rules": [
+                {
+                    "courses": [
+                        "語料處理"
+                    ],
+                    "max_year": 113
+                }
+            ],
             "requirements": [
                 {
                     "category": "必修課程（三學分，任擇一門修習）",
