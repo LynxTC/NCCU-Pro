@@ -145,7 +145,7 @@ program-checker/
 
 ### **一體化課程匯入與每學期自動更新 (`tools/ingest`)**
 
-本專案於 `tools/ingest/` 提供統一的多格式課程匯入管線，並透過 `.github/workflows/semester-sync.yml` 於每年 2 月與 8 月自動檢查各學程官方 `url` 是否異動並開立 Pull Request。詳細操作請參閱 [tools/ingest/README.md](tools/ingest/README.md)。
+本專案於 `tools/ingest/` 提供統一的多格式課程匯入管線，並透過 `.github/workflows/semester-sync.yml` 於每年 2、5、8、11 月（開學前與期中）自動檢查各學程官方 `url` 是否異動並開立 Pull Request。詳細操作請參閱 [tools/ingest/README.md](tools/ingest/README.md)。
 
 ### **JSON 結構說明（一般學程）**
 

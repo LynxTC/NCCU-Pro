@@ -2,8 +2,8 @@ name: Semester Program Auto-Sync
 
 on:
   schedule:
-    # 每年 2/15 與 8/15 台灣時間 10:00 (UTC 02:00) 自動檢查學程更新
-    - cron: "0 2 15 2,8 *"
+    # 每年 2/15、5/15、8/15、11/15（開學前與期中申請季）台灣時間 10:00 (UTC 02:00) 自動檢查學程更新
+    - cron: "0 2 15 2,5,8,11 *"
   workflow_dispatch:
     inputs:
       program_id:
