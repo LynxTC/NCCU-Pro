@@ -6,6 +6,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
@@ -139,21 +140,32 @@ def _prefetch_urls(
     data_dir: Path,
     only_pid: Optional[str] = None,
     workers: int = 8,
+    skip_snap_keys: Optional[set[str]] = None,
+    max_urls: int = 0,
 ) -> dict[str, UnifiedSource]:
     from adapters import fetch_url
 
     url_cache: dict[str, UnifiedSource] = {}
     target_urls: list[str] = []
     seen_target_urls: set[str] = set()
-    for _, _, _, programs_root in _iter_programs(data_dir):
-        for _, progs in programs_root.items():
+    for _, filename, _, programs_root in _iter_programs(data_dir):
+        for college, progs in programs_root.items():
             for pid, prog in progs.items():
                 if only_pid and pid != only_pid:
+                    continue
+                snap_key = f"{filename}:{college}:{pid}"
+                if skip_snap_keys and snap_key in skip_snap_keys:
                     continue
                 url = (prog.get("url") or "").strip()
                 if url and url not in seen_target_urls:
                     seen_target_urls.add(url)
                     target_urls.append(url)
+                    if max_urls > 0 and len(target_urls) >= max_urls:
+                        break
+            if max_urls > 0 and len(target_urls) >= max_urls:
+                break
+        if max_urls > 0 and len(target_urls) >= max_urls:
+            break
 
     if workers > 1 and len(target_urls) > 1:
         with ThreadPoolExecutor(max_workers=workers) as executor:
@@ -162,6 +174,40 @@ def _prefetch_urls(
                 url_cache[url] = future.result()
 
     return url_cache
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    msg = str(exc).upper()
+    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
+
+
+def _call_extract_with_retry(
+    extract_fn: Any,
+    *,
+    source: Any,
+    program_name: str,
+    existing_program: dict[str, Any],
+    model_name: Optional[str],
+    retry_wait: float = 30.0,
+) -> Any:
+    try:
+        return extract_fn(
+            source=source,
+            program_name=program_name,
+            existing_program=existing_program,
+            model_name=model_name,
+        )
+    except Exception as exc:
+        if _is_rate_limit_error(exc):
+            if retry_wait > 0:
+                time.sleep(retry_wait)
+            return extract_fn(
+                source=source,
+                program_name=program_name,
+                existing_program=existing_program,
+                model_name=model_name,
+            )
+        raise
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
@@ -174,14 +220,32 @@ def cmd_sync(args: argparse.Namespace) -> int:
     if snapshots_path.exists():
         snapshots = _load_json(snapshots_path)
 
-    url_cache = _prefetch_urls(data_dir, only_pid=args.only, workers=args.workers)
+    unsynced_only = bool(getattr(args, "unsynced_only", False))
+    llm_delay = float(getattr(args, "llm_delay", 5.0) or 0.0)
+
+    skip_snap_keys: Optional[set[str]] = None
+    if unsynced_only and not args.force and not args.init_snapshots:
+        skip_snap_keys = {k for k, v in snapshots.items() if isinstance(v, dict) and v.get("llm_synced_at")}
+
+    url_cache = _prefetch_urls(
+        data_dir,
+        only_pid=args.only,
+        workers=args.workers,
+        skip_snap_keys=skip_snap_keys,
+        max_urls=(args.limit if (unsynced_only and args.limit > 0) else 0),
+    )
 
     updated_items: list[dict[str, Any]] = []
     skipped_unchanged = 0
+    skipped_already_synced = 0
+    deferred_by_limit = 0
+    unchanged_after_llm = 0
     broken_urls: list[dict[str, str]] = []
     processed_llm = 0
     init_count = 0
     total_attachments_detected = 0
+    total_programs = 0
+    quota_exhausted = False
 
     for path, filename, full_data, programs_root in _iter_programs(data_dir):
         file_dirty = False
@@ -194,8 +258,26 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 url = (prog.get("url") or "").strip()
                 if not url:
                     continue
+                total_programs += 1
 
                 snap_key = f"{filename}:{college}:{pid}"
+                prev_entry = snapshots.get(snap_key, {}) if isinstance(snapshots.get(snap_key), dict) else {}
+                prev_hash = prev_entry.get("content_hash")
+                prev_llm_synced_at = prev_entry.get("llm_synced_at")
+
+                if quota_exhausted:
+                    deferred_by_limit += 1
+                    continue
+
+                if not args.init_snapshots:
+                    if unsynced_only:
+                        if prev_llm_synced_at and not args.force:
+                            skipped_already_synced += 1
+                            continue
+                    if args.limit and processed_llm >= args.limit:
+                        deferred_by_limit += 1
+                        continue
+
                 source = fetch_url(url, cache=url_cache)
                 if source.error:
                     broken_urls.append(
@@ -203,22 +285,22 @@ def cmd_sync(args: argparse.Namespace) -> int:
                     )
                     continue
 
-                prev_hash = snapshots.get(snap_key, {}).get("content_hash")
                 total_attachments_detected += len(source.attachments)
+                now_iso = datetime.now(timezone.utc).isoformat()
                 if args.init_snapshots:
-                    snapshots[snap_key] = {
+                    entry: dict[str, Any] = {
                         "url": url,
                         "content_hash": source.content_hash,
-                        "checked_at": datetime.now(timezone.utc).isoformat(),
+                        "checked_at": now_iso,
                     }
+                    if prev_llm_synced_at:
+                        entry["llm_synced_at"] = prev_llm_synced_at
+                    snapshots[snap_key] = entry
                     init_count += 1
                     continue
 
-                if prev_hash == source.content_hash and not args.force:
+                if not unsynced_only and prev_hash == source.content_hash and not args.force:
                     skipped_unchanged += 1
-                    continue
-
-                if args.limit and processed_llm >= args.limit:
                     continue
 
                 if is_taica:
@@ -237,16 +319,22 @@ def cmd_sync(args: argparse.Namespace) -> int:
                             "confidence": "medium",
                         }
                     )
-                    snapshots[snap_key] = {
-                        "url": url,
-                        "content_hash": source.content_hash,
-                        "checked_at": datetime.now(timezone.utc).isoformat(),
-                    }
+                    if not args.dry_run:
+                        snapshots[snap_key] = {
+                            "url": url,
+                            "content_hash": source.content_hash,
+                            "checked_at": now_iso,
+                            "llm_synced_at": now_iso,
+                        }
                     continue
+
+                if processed_llm > 0 and llm_delay > 0:
+                    time.sleep(llm_delay)
 
                 processed_llm += 1
                 try:
-                    extraction = extract_program(
+                    extraction = _call_extract_with_retry(
+                        extract_program,
                         source=source,
                         program_name=prog.get("name", pid),
                         existing_program=prog,
@@ -274,14 +362,19 @@ def cmd_sync(args: argparse.Namespace) -> int:
                                 "confidence": extraction.confidence,
                             }
                         )
+                    else:
+                        unchanged_after_llm += 1
 
                     if not args.dry_run:
                         snapshots[snap_key] = {
                             "url": url,
                             "content_hash": source.content_hash,
-                            "checked_at": datetime.now(timezone.utc).isoformat(),
+                            "checked_at": now_iso,
+                            "llm_synced_at": now_iso,
                         }
                 except Exception as exc:
+                    if _is_rate_limit_error(exc):
+                        quota_exhausted = True
                     broken_urls.append(
                         {"program": prog.get("name", pid), "id": pid, "url": url, "error": f"LLM 解析錯誤: {exc}"}
                     )
@@ -291,6 +384,10 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
     if not args.dry_run:
         _save_json(snapshots_path, snapshots)
+
+    synced_total = sum(
+        1 for v in snapshots.values() if isinstance(v, dict) and v.get("llm_synced_at")
+    )
 
     if args.init_snapshots:
         report_lines = [
@@ -302,14 +399,24 @@ def cmd_sync(args: argparse.Namespace) -> int:
             "",
         ]
     else:
+        skipped_display = skipped_already_synced if unsynced_only else skipped_unchanged
+        skipped_label = "已全面掃描略過" if unsynced_only else "未異動略過"
         report_lines = [
             "## NCCU-Pro 學程自動更新報告",
             "",
-            f"- **未異動略過**：{skipped_unchanged} 個學程",
+            f"- **{skipped_label}**：{skipped_display} 個學程",
+            f"- **本次呼叫 Gemini**：{processed_llm} 個學程（其中 {unchanged_after_llm} 個核對後無異動）",
             f"- **偵測到異動 / 提醒**：{len(updated_items)} 個學程",
             f"- **網址失效或擷取失敗**：{len(broken_urls)} 個學程",
-            "",
+            f"- **AI 全面巡檢進度**：{synced_total} / {total_programs} 個學程（尚餘 {max(0, total_programs - synced_total)} 個待掃）",
         ]
+        if deferred_by_limit > 0:
+            report_lines.append(f"- **本次因額度/分批上限延後**：{deferred_by_limit} 個學程（下次執行將自動接續）")
+        if quota_exhausted:
+            report_lines.append(
+                "- ⚠️ **免費額度保護觸發**：偵測到 Gemini 429 限流，已保留本輪完成項目並提前中止後續呼叫，下次執行將從未掃學程接續。"
+            )
+        report_lines.append("")
 
     if updated_items:
         report_lines.append("### 異動學程明細")
@@ -480,6 +587,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--init-snapshots", action="store_true", help="僅抓取來源建立 hash 快照基線，不呼叫 LLM")
     p_sync.add_argument("--only", default=None, help="僅針對單一 program_id 執行")
     p_sync.add_argument("--limit", type=int, default=0, help="最多呼叫 LLM 解析幾個有異動的學程 (0=不限)")
+    p_sync.add_argument("--unsynced-only", action="store_true", help="僅處理尚未經 AI 核對的學程（支援分批接續掃描）")
+    p_sync.add_argument("--llm-delay", type=float, default=5.0, help="每次呼叫 Gemini 之間的等待秒數 (預設 5.0)")
     p_sync.add_argument("--force", action="store_true", help="忽略 hash 快照強制重新解析")
     p_sync.add_argument("--dry-run", action="store_true", help="只印出更新報告，不寫回 JSON 與快照")
     p_sync.add_argument("--allow-delete", action="store_true", help="允許刪除新來源未列出的舊課程")

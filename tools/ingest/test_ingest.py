@@ -7,11 +7,14 @@ import io
 import json
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
+from argparse import Namespace
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
+from unittest.mock import patch
 
 INGEST_DIR = Path(__file__).resolve().parent
 DATA_DIR = INGEST_DIR.parents[1] / "backend" / "data"
@@ -491,6 +494,162 @@ class TestPydanticSchemaInterop(unittest.TestCase):
         converted = _transformers.t_schema(None, ExtractionResult)
         self.assertIsNotNone(converted)
         self.assertIn("program", converted.properties)
+
+
+class TestBatchSweep(unittest.TestCase):
+    def test_rate_limit_detection_and_retry(self) -> None:
+        from cli import _call_extract_with_retry, _is_rate_limit_error
+
+        self.assertTrue(_is_rate_limit_error(RuntimeError("429 RESOURCE_EXHAUSTED")))
+        self.assertFalse(_is_rate_limit_error(RuntimeError("404 NOT_FOUND")))
+
+        attempts = {"count": 0}
+
+        def flaky_extract(**kwargs: Any) -> str:
+            attempts["count"] += 1
+            if attempts["count"] == 1:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return "ok"
+
+        self.assertEqual(
+            _call_extract_with_retry(
+                flaky_extract,
+                source=None,
+                program_name="p",
+                existing_program={},
+                model_name=None,
+                retry_wait=0,
+            ),
+            "ok",
+        )
+        self.assertEqual(attempts["count"], 2)
+
+        def always_429(**kwargs: Any) -> str:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+
+        with self.assertRaises(RuntimeError):
+            _call_extract_with_retry(
+                always_429,
+                source=None,
+                program_name="p",
+                existing_program={},
+                model_name=None,
+                retry_wait=0,
+            )
+
+    def test_unsynced_only_resumes_across_batches(self) -> None:
+        from cli import cmd_sync
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            data_dir = tmp_dir / "data"
+            data_dir.mkdir()
+
+            credit_data = {
+                "商學院": {
+                    "prog_a": {
+                        "name": "學程A",
+                        "min_credits": 6.0,
+                        "url": "https://example.nccu.edu.tw/a",
+                        "requirements": [{"category": "必修", "courses": ["課A1"]}],
+                    },
+                    "prog_b": {
+                        "name": "學程B",
+                        "min_credits": 6.0,
+                        "url": "https://example.nccu.edu.tw/b",
+                        "requirements": [{"category": "必修", "courses": ["課B1"]}],
+                    },
+                }
+            }
+            (data_dir / "credit_programs.json").write_text(
+                json.dumps(credit_data, ensure_ascii=False), encoding="utf-8"
+            )
+            for fn in ("micro_programs.json", "commerce_specialty_programs.json"):
+                (data_dir / fn).write_text("{}", encoding="utf-8")
+            (data_dir / "taica_programs.json").write_text(
+                '{"categories": {}, "programs": {}}', encoding="utf-8"
+            )
+            (data_dir / "departments_grouped.json").write_text("{}", encoding="utf-8")
+
+            snapshots_path = tmp_dir / "snapshots.json"
+            snapshots_path.write_text(
+                json.dumps(
+                    {
+                        "credit_programs.json:商學院:prog_a": {
+                            "url": "https://example.nccu.edu.tw/a",
+                            "content_hash": "hash_a",
+                        },
+                        "credit_programs.json:商學院:prog_b": {
+                            "url": "https://example.nccu.edu.tw/b",
+                            "content_hash": "hash_b",
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            called: list[str] = []
+
+            def fake_fetch_url(url: str, cache: Any = None, timeout: float = 25.0) -> Any:
+                return types.SimpleNamespace(
+                    source_label=url,
+                    markdown_text="dummy",
+                    attachments=[],
+                    content_hash="hash_a" if url.endswith("/a") else "hash_b",
+                    error=None,
+                )
+
+            def fake_extract_program(
+                source: Any, program_name: str, existing_program: Any = None, model_name: Any = None
+            ) -> Any:
+                called.append(program_name)
+                req = dict(existing_program["requirements"][0])
+                req["courses"] = list(req["courses"]) + [f"{program_name}_新課"]
+                return _ExtractionStub(
+                    program=_ProgramStub(
+                        {
+                            "name": program_name,
+                            "min_credits": 6.0,
+                            "url": existing_program["url"],
+                            "requirements": [req],
+                        }
+                    )
+                )
+
+            fake_adapters = types.ModuleType("adapters")
+            fake_adapters.fetch_url = fake_fetch_url
+            fake_normalizer = types.ModuleType("normalizer")
+            fake_normalizer.extract_program = fake_extract_program
+
+            with patch.dict(sys.modules, {"adapters": fake_adapters, "normalizer": fake_normalizer}):
+                args_batch1 = Namespace(
+                    data_dir=str(data_dir),
+                    snapshots=str(snapshots_path),
+                    init_snapshots=False,
+                    only=None,
+                    limit=1,
+                    unsynced_only=True,
+                    llm_delay=0.0,
+                    force=False,
+                    dry_run=False,
+                    allow_delete=False,
+                    model=None,
+                    report=None,
+                    workers=1,
+                )
+                self.assertEqual(cmd_sync(args_batch1), 0)
+                self.assertEqual(called, ["學程A"])
+
+                snaps_after_1 = json.loads(snapshots_path.read_text(encoding="utf-8"))
+                self.assertIn("llm_synced_at", snaps_after_1["credit_programs.json:商學院:prog_a"])
+                self.assertNotIn("llm_synced_at", snaps_after_1["credit_programs.json:商學院:prog_b"])
+
+                self.assertEqual(cmd_sync(args_batch1), 0)
+                self.assertEqual(called, ["學程A", "學程B"])
+
+                snaps_after_2 = json.loads(snapshots_path.read_text(encoding="utf-8"))
+                self.assertIn("llm_synced_at", snaps_after_2["credit_programs.json:商學院:prog_b"])
 
 
 if __name__ == "__main__":

@@ -22,6 +22,18 @@ on:
         description: "忽略雜湊快照強制呼叫 Gemini 重新解析 (建議搭配 program_id 與 dry_run 測試)"
         type: boolean
         default: false
+      unsynced_only:
+        description: "分批全面掃描：僅處理尚未經 AI 核對的學程（合併 PR 後會自動接續進度）"
+        type: boolean
+        default: false
+      limit:
+        description: "單次最多呼叫 Gemini 幾個學程 (留空不限；分批全面掃描建議填 15～20)"
+        required: false
+        default: ""
+      llm_delay:
+        description: "每次呼叫 Gemini 間隔秒數 (預設 5 秒，避免觸發免費版 RPM 限流)"
+        required: false
+        default: "5"
       model:
         description: "覆寫 Gemini 模型名稱 (留空使用預設 gemini-3.5-flash-lite)"
         required: false
@@ -76,6 +88,13 @@ jobs:
           if [ "${{ inputs.force }}" = "true" ]; then
             ARGS="$ARGS --force"
           fi
+          if [ "${{ inputs.unsynced_only }}" = "true" ]; then
+            ARGS="$ARGS --unsynced-only"
+          fi
+          if [ -n "${{ inputs.limit }}" ]; then
+            ARGS="$ARGS --limit ${{ inputs.limit }}"
+          fi
+          ARGS="$ARGS --llm-delay ${{ inputs.llm_delay || '5' }}"
           if [ -n "${{ inputs.model }}" ]; then
             ARGS="$ARGS --model ${{ inputs.model }}"
           fi
