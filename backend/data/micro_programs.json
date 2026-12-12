@@ -1103,7 +1103,7 @@
             "name": "基礎日語微學程",
             "min_credits": 12.0,
             "description": "至少修滿 12 學分（必修 8 + 選修 4）",
-            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13861&id=35035",
+            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13860&id=41900",
             "requirements": [
                 {
                     "category": "入門課程（必修）",
@@ -1127,7 +1127,7 @@
             "name": "日語理論與應用微學程",
             "min_credits": 12.0,
             "description": "至少修滿 12 學分",
-            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13862&id=35036",
+            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13860&id=41901",
             "requirements": [
                 {
                     "category": "核心課程（選修）",
@@ -1145,7 +1145,7 @@
             "name": "認識日本微學程",
             "min_credits": 12.0,
             "description": "至少修滿 12 學分",
-            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13863&id=35037",
+            "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13860&id=41902",
             "requirements": [
                 {
                     "category": "核心課程（選修）",

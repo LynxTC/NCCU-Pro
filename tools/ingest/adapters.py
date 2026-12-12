@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import mimetypes
 import re
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
@@ -25,21 +26,26 @@ MAX_ATTACHMENTS_PER_PAGE = 5
 ATTACHMENT_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".odt", ".png", ".jpg", ".jpeg", ".webp"}
 ATTACHMENT_HINTS = ("downloadfile", "attachment", "/uploads/", "regulation", "/xhr/announcements/file/")
 
-SYLLABUS_PRIORITY_KEYWORDS = (
-    "科目",
-    "一覽表",
-    "課程",
-    "課表",
-    "細則",
-    "辦法",
-    "規範",
-    "course",
-    "curriculum",
-    "syllabus",
+TIER1_KEYWORDS = ("科目", "一覽表", "課表", "課程架構", "syllabus", "curriculum")
+TIER2_KEYWORDS = ("微學程", "學分學程", "學程", "課程")
+TIER3_KEYWORDS = ("細則", "規範", "辦法", "course")
+LOW_PRIORITY_KEYWORDS = (
+    "申請表",
+    "申請書",
+    "錄取名單",
+    "核准名單",
+    "切結書",
+    "候選人",
+    "推薦表",
+    "資料表",
+    "遴選",
 )
-LOW_PRIORITY_KEYWORDS = ("申請表", "申請書", "錄取名單", "核准名單", "切結書")
 IMG_SYLLABUS_KEYWORDS = ("科目", "課表", "課程", "學程", "架構")
 IMG_IGNORE_KEYWORDS = ("logo", "icon", "banner", "avatar", "eye", "back", "top")
+
+FOLLOWUP_MAIN_KEYWORDS = ("申請表", "科目", "課程", "學程", "細則", "規章", "表格", "下載")
+FOLLOWUP_NAV_KEYWORDS = ("規章表格", "表單下載", "下載專區", "相關法規", "規章")
+FOLLOWUP_PATH_HINTS = ("/documents", "/download")
 
 
 @dataclass
@@ -245,24 +251,6 @@ def _is_html_payload(data: bytes, content_type: str = "") -> bool:
     return head.startswith((b"<!doctype", b"<html"))
 
 
-def _guess_extension(url: str, content_type: str) -> str:
-    parsed_path = urlparse(url).path.lower()
-    for ext in ATTACHMENT_EXTENSIONS:
-        if parsed_path.endswith(ext):
-            return ext
-    ct = content_type.split(";")[0].strip().lower()
-    mapping = {
-        "application/pdf": ".pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
-        "application/vnd.oasis.opendocument.text": ".odt",
-        "image/png": ".png",
-        "image/jpeg": ".jpg",
-        "image/webp": ".webp",
-    }
-    return mapping.get(ct, "")
-
-
 def _is_attachment_link(href: str) -> bool:
     lower = href.lower()
     if lower.startswith(("mailto:", "javascript:", "#")):
@@ -275,39 +263,202 @@ def _is_attachment_link(href: str) -> bool:
     return any(hint in lower for hint in ATTACHMENT_HINTS)
 
 
-def _score_attachment_candidate(text: str, url: str) -> int:
+def _score_attachment_candidate(
+    text: str,
+    url: str,
+    context_terms: Optional[list[str]] = None,
+) -> int:
     combined = f"{text} {unquote(url)}".lower()
     score = 0
-    if any(k in combined for k in SYLLABUS_PRIORITY_KEYWORDS):
-        score += 10
+    if any(k in combined for k in TIER1_KEYWORDS):
+        score += 30
+    if any(k in combined for k in TIER2_KEYWORDS):
+        score += 15
+    if any(k in combined for k in TIER3_KEYWORDS):
+        score += 8
+    if context_terms:
+        for term in context_terms:
+            if term and term.lower() in combined:
+                score += 20
     if any(k in combined for k in LOW_PRIORITY_KEYWORDS):
-        score -= 5
+        score -= 10
     return score
 
 
-def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str]]:
+def _extract_nuxt_directus_links(html: str, base_url: str) -> list[tuple[str, str]]:
+    """Extract Directus file asset URLs embedded in Nuxt 3 __NUXT_DATA__ payloads."""
+    m_data = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', html, re.S | re.I)
+    if not m_data:
+        return []
+
+    try:
+        arr: Any = json.loads(m_data.group(1))
+    except Exception:
+        return []
+    if not isinstance(arr, list):
+        return []
+
+    api_base = urljoin(base_url, "/cms/")
+    m_cfg = re.search(r'api:\s*\{\s*base:\s*["\']([^"\']+)["\']', html)
+    if m_cfg:
+        api_base = urljoin(base_url, m_cfg.group(1).strip())
+    if not api_base.endswith("/"):
+        api_base += "/"
+
+    def resolve(val: Any) -> Any:
+        if isinstance(val, int) and 0 <= val < len(arr):
+            return arr[val]
+        return val
+
+    results: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in arr:
+        if not isinstance(item, dict) or "name" not in item or "files" not in item:
+            continue
+        name = resolve(item["name"])
+        files_val = resolve(item["files"])
+        if not isinstance(name, str) or not isinstance(files_val, list):
+            continue
+        for f_ref in files_val:
+            f_obj = resolve(f_ref)
+            if not isinstance(f_obj, dict) or "directus_files_id" not in f_obj:
+                continue
+            file_id = resolve(f_obj["directus_files_id"])
+            if not isinstance(file_id, str) or not file_id.strip():
+                continue
+            asset_url = urljoin(api_base, f"assets/{file_id.strip()}")
+            if asset_url not in seen:
+                seen.add(asset_url)
+                results.append((name.strip(), asset_url))
+    return results
+
+
+def _extract_page_context_terms(html: str) -> list[str]:
+    """Extract program name keywords from headings/title to score shared-page attachments."""
+    soup = BeautifulSoup(html, "lxml")
+    terms: list[str] = []
+    seen: set[str] = set()
+    texts: list[str] = []
+    if soup.title:
+        texts.append(soup.title.get_text(" ", strip=True))
+    for tag in soup.find_all(["h1", "h2", "h3"]):
+        texts.append(tag.get_text(" ", strip=True))
+
+    for txt in texts:
+        for match in re.findall(r"[「【]([^」】]{3,25})[」】]", txt):
+            cleaned = match.strip()
+            if ("學程" in cleaned or "課程" in cleaned) and cleaned not in seen:
+                seen.add(cleaned)
+                terms.append(cleaned)
+        for match in re.findall(r"([^\s「」【】，。；：、]{2,20}(?:微學程|學分學程|專業學程|碩士學程|學程))", txt):
+            cleaned = match.strip()
+            if 3 <= len(cleaned) <= 25 and cleaned not in seen:
+                seen.add(cleaned)
+                terms.append(cleaned)
+    return terms
+
+
+def _find_followup_page_links(html: str, base_url: str) -> list[str]:
+    """Find up to 2 same-origin sub-pages likely hosting syllabus tables or regulation forms."""
+    soup = BeautifulSoup(html, "lxml")
+    base_tag = soup.find("base", href=True)
+    effective_base = urljoin(base_url, base_tag["href"].strip()) if base_tag else base_url
+    base_netloc = urlparse(base_url).netloc.lower()
+    base_clean = base_url.split("#", 1)[0].rstrip("/")
+
+    for tag in soup(["script", "style", "noscript", "svg"]):
+        tag.decompose()
+
+    # Priority B candidates across full page (including nav) before decomposing nav/header/footer
+    priority_b: list[str] = []
+    seen_all: set[str] = set()
+    for a in soup.find_all("a", href=True):
+        raw = a["href"].strip()
+        if not raw or raw.startswith(("#", "mailto:", "javascript:")):
+            continue
+        abs_url = urljoin(effective_base, raw).split("#", 1)[0]
+        if urlparse(abs_url).netloc.lower() != base_netloc:
+            continue
+        if abs_url.rstrip("/") == base_clean or _is_attachment_link(abs_url):
+            continue
+        text = re.sub(r"\s+", " ", a.get_text(" ", strip=True))
+        path_lower = urlparse(abs_url).path.lower()
+        if any(k in text for k in FOLLOWUP_NAV_KEYWORDS) or any(h in path_lower for h in FOLLOWUP_PATH_HINTS):
+            if abs_url not in seen_all:
+                seen_all.add(abs_url)
+                priority_b.append(abs_url)
+
+    for tag in soup(["nav", "header", "footer"]):
+        tag.decompose()
+
+    main_node = (
+        soup.select_one("main")
+        or soup.select_one("article")
+        or soup.select_one(".PageDoc")
+        or soup.select_one(".page-content")
+        or soup.select_one("#content")
+        or soup.body
+        or soup
+    )
+
+    priority_a: list[str] = []
+    seen_a: set[str] = set()
+    for a in main_node.find_all("a", href=True):
+        raw = a["href"].strip()
+        if not raw or raw.startswith(("#", "mailto:", "javascript:")):
+            continue
+        abs_url = urljoin(effective_base, raw).split("#", 1)[0]
+        if urlparse(abs_url).netloc.lower() != base_netloc:
+            continue
+        if abs_url.rstrip("/") == base_clean or _is_attachment_link(abs_url):
+            continue
+        text = re.sub(r"\s+", " ", a.get_text(" ", strip=True))
+        if any(k in text for k in FOLLOWUP_MAIN_KEYWORDS):
+            if abs_url not in seen_a:
+                seen_a.add(abs_url)
+                priority_a.append(abs_url)
+
+    combined: list[str] = []
+    for u in priority_a + priority_b:
+        if u not in combined:
+            combined.append(u)
+        if len(combined) >= 2:
+            break
+    return combined
+
+
+def _html_to_markdown_and_links(
+    html: str,
+    base_url: str,
+    context_terms: Optional[list[str]] = None,
+) -> tuple[str, list[str]]:
     soup = BeautifulSoup(html, "lxml")
 
     base_tag = soup.find("base", href=True)
     effective_base = urljoin(base_url, base_tag["href"].strip()) if base_tag else base_url
 
-    # Collect candidate attachment links before stripping elements, preserving DOM order with priority scoring
     candidates_by_url: dict[str, tuple[int, int]] = {}
     order = 0
+
+    def add_candidate(abs_url: str, text: str) -> None:
+        nonlocal order
+        score = _score_attachment_candidate(text, abs_url, context_terms=context_terms)
+        if abs_url not in candidates_by_url:
+            order += 1
+            candidates_by_url[abs_url] = (score, order)
+        elif score > candidates_by_url[abs_url][0]:
+            candidates_by_url[abs_url] = (score, candidates_by_url[abs_url][1])
+
     for tag in soup.find_all(["a", "iframe"]):
         raw = tag.get("href") or tag.get("src") or ""
         raw = raw.strip()
         if not raw or not _is_attachment_link(raw):
             continue
         abs_url = normalize_gdrive_url(urljoin(effective_base, raw))
-        link_text = tag.get_text(" ", strip=True)
-        score = _score_attachment_candidate(link_text, abs_url)
-        if abs_url not in candidates_by_url or score > candidates_by_url[abs_url][0]:
-            if abs_url not in candidates_by_url:
-                order += 1
-                candidates_by_url[abs_url] = (score, order)
-            else:
-                candidates_by_url[abs_url] = (score, candidates_by_url[abs_url][1])
+        add_candidate(abs_url, tag.get_text(" ", strip=True))
+
+    for nuxt_name, nuxt_url in _extract_nuxt_directus_links(html, effective_base):
+        add_candidate(nuxt_url, nuxt_name)
 
     for tag in soup(["script", "style", "noscript", "svg", "nav", "footer"]):
         tag.decompose()
@@ -334,10 +485,7 @@ def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str
             continue
         if any(good in combined for good in IMG_SYLLABUS_KEYWORDS):
             abs_url = urljoin(effective_base, raw_src)
-            score = _score_attachment_candidate(alt_text, abs_url)
-            if abs_url not in candidates_by_url:
-                order += 1
-                candidates_by_url[abs_url] = (score, order)
+            add_candidate(abs_url, alt_text)
 
     sorted_urls = [
         u for u, _ in sorted(candidates_by_url.items(), key=lambda kv: (-kv[1][0], kv[1][1]))
@@ -398,6 +546,53 @@ def _resolve_filename(url: str, cd_header: str, ext: str, default_stem: str = "d
     return f"{default_stem}{ext}"
 
 
+def _fetch_attachments_from_urls(
+    client: httpx.Client,
+    att_urls: list[str],
+    markdown_parts: list[str],
+    attachments: list[BinaryAttachment],
+) -> int:
+    ingested_count = 0
+    for att_url in att_urls[:MAX_ATTACHMENTS_PER_PAGE]:
+        try:
+            att_resp = client.get(att_url)
+            if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
+                continue
+
+            att_ct = att_resp.headers.get("content-type", "")
+            att_cd = att_resp.headers.get("content-disposition", "")
+            att_ext = _detect_binary_ext(att_resp.content, str(att_resp.url), att_ct, att_cd)
+
+            if not att_ext and _is_html_payload(att_resp.content, att_ct):
+                unwrapped_pdf = _extract_pdf_from_viewer_html(att_resp.text, str(att_resp.url))
+                if unwrapped_pdf:
+                    att_resp = client.get(unwrapped_pdf)
+                    if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
+                        continue
+                    att_ct = att_resp.headers.get("content-type", "")
+                    att_cd = att_resp.headers.get("content-disposition", "")
+                    att_ext = _detect_binary_ext(
+                        att_resp.content, str(att_resp.url), att_ct, att_cd
+                    )
+
+            if att_ext:
+                att_name = _resolve_filename(
+                    str(att_resp.url), att_cd, att_ext, default_stem="attachment"
+                )
+                if _ingest_binary(
+                    att_name,
+                    att_ct,
+                    att_resp.content,
+                    markdown_parts,
+                    attachments,
+                    ext=att_ext,
+                ):
+                    ingested_count += 1
+        except Exception:
+            continue
+    return ingested_count
+
+
 def fetch_url(
     url: str,
     cache: Optional[dict[str, UnifiedSource]] = None,
@@ -450,45 +645,32 @@ def fetch_url(
                 else:
                     markdown_parts.append(f"[附件過大已略過: {filename} ({len(resp.content)} bytes)]")
             elif _is_html_payload(resp.content, content_type):
-                page_md, att_urls = _html_to_markdown_and_links(resp.text, str(resp.url))
+                context_terms = _extract_page_context_terms(resp.text)
+                page_md, att_urls = _html_to_markdown_and_links(
+                    resp.text, str(resp.url), context_terms=context_terms
+                )
                 markdown_parts.append(page_md)
 
-                for att_url in att_urls[:MAX_ATTACHMENTS_PER_PAGE]:
-                    try:
-                        att_resp = client.get(att_url)
-                        if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
+                ingested = _fetch_attachments_from_urls(client, att_urls, markdown_parts, attachments)
+                if ingested == 0:
+                    for sub_url in _find_followup_page_links(resp.text, str(resp.url)):
+                        try:
+                            sub_resp = client.get(sub_url)
+                            if sub_resp.status_code >= 400 or not _is_html_payload(
+                                sub_resp.content, sub_resp.headers.get("content-type", "")
+                            ):
+                                continue
+                            _, sub_att_urls = _html_to_markdown_and_links(
+                                sub_resp.text, str(sub_resp.url), context_terms=context_terms
+                            )
+                            if not sub_att_urls:
+                                continue
+                            if _fetch_attachments_from_urls(
+                                client, sub_att_urls, markdown_parts, attachments
+                            ) > 0:
+                                break
+                        except Exception:
                             continue
-
-                        att_ct = att_resp.headers.get("content-type", "")
-                        att_cd = att_resp.headers.get("content-disposition", "")
-                        att_ext = _detect_binary_ext(att_resp.content, str(att_resp.url), att_ct, att_cd)
-
-                        if not att_ext and _is_html_payload(att_resp.content, att_ct):
-                            unwrapped_pdf = _extract_pdf_from_viewer_html(att_resp.text, str(att_resp.url))
-                            if unwrapped_pdf:
-                                att_resp = client.get(unwrapped_pdf)
-                                if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
-                                    continue
-                                att_ct = att_resp.headers.get("content-type", "")
-                                att_cd = att_resp.headers.get("content-disposition", "")
-                                att_ext = _detect_binary_ext(
-                                    att_resp.content, str(att_resp.url), att_ct, att_cd
-                                )
-
-                        if att_ext:
-                            att_name = _resolve_filename(
-                                str(att_resp.url), att_cd, att_ext, default_stem="attachment"
-                            )
-                            _ingest_binary(
-                                att_name,
-                                att_ct,
-                                att_resp.content,
-                                markdown_parts,
-                                attachments,
-                                ext=att_ext,
-                            )
-                    except Exception:
-                        continue
             else:
                 markdown_parts.append(resp.text.strip())
 

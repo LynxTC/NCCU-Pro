@@ -345,6 +345,64 @@ class TestAdapters(unittest.TestCase):
         self.assertIn("https://ccis.nccu.edu.tw/upload/86/doc/42670/115-1_schedule.jpg", links)
         self.assertNotIn("https://ccis.nccu.edu.tw/assets/logo.png", links)
 
+    def test_nuxt_directus_extraction_and_tiered_priority(self) -> None:
+        from adapters import _html_to_markdown_and_links
+
+        nuxt_data = json.dumps(
+            [
+                {"rows": 1},
+                [2, 5],
+                {"name": 3, "files": [4]},
+                "X實驗學院組織辦法",
+                {"directus_files_id": "11111111-1111-1111-1111-111111111111"},
+                {"name": 6, "files": [7]},
+                "【行動實踐微學程】修習科目一覽表",
+                {"directus_files_id": "22222222-2222-2222-2222-222222222222"},
+            ],
+            ensure_ascii=False,
+        )
+        html = (
+            "<html><head>"
+            "<script>window.__NUXT__={};window.__NUXT__.config={public:{api:{base:\"https://x.nccu.edu.tw/cms/\"}}};</script>"
+            f'<script id="__NUXT_DATA__" type="application/json">{nuxt_data}</script>'
+            "</head><body><main>法規</main></body></html>"
+        )
+        _, links = _html_to_markdown_and_links(html, "https://x.nccu.edu.tw/about-college/regulations?page=2")
+        self.assertEqual(
+            links,
+            [
+                "https://x.nccu.edu.tw/cms/assets/22222222-2222-2222-2222-222222222222",
+                "https://x.nccu.edu.tw/cms/assets/11111111-1111-1111-1111-111111111111",
+            ],
+        )
+
+    def test_find_followup_page_links_and_context_terms(self) -> None:
+        from adapters import _extract_page_context_terms, _find_followup_page_links
+
+        html = """
+        <html>
+          <head><title>民族學系 - 原住民族發展微學程</title></head>
+          <body>
+            <nav><a href="/documents">規章表格</a></nav>
+            <main>
+              <h1>國立政治大學民族學系「原住民族發展微學程」施行細則</h1>
+              <a href="/zh_tw/News/form-123">財工學程申請表</a>
+              <a href="https://external.example.com/other">外部連結</a>
+            </main>
+          </body>
+        </html>
+        """
+        terms = _extract_page_context_terms(html)
+        self.assertIn("原住民族發展微學程", terms)
+        followups = _find_followup_page_links(html, "https://ctid.nccu.edu.tw/news/20")
+        self.assertEqual(
+            followups,
+            [
+                "https://ctid.nccu.edu.tw/zh_tw/News/form-123",
+                "https://ctid.nccu.edu.tw/documents",
+            ],
+        )
+
     def test_docx_and_xlsx_extraction_and_local_files(self) -> None:
         from docx import Document
         from openpyxl import Workbook
