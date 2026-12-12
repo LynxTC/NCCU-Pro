@@ -22,7 +22,10 @@ from merger import normalize_text, safe_merge_program, validate_all_data_files  
 
 
 def _has_module(name: str) -> bool:
-    return importlib.util.find_spec(name) is not None
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ModuleNotFoundError, ValueError):
+        return False
 
 
 HAS_ADAPTER_DEPS = all(
