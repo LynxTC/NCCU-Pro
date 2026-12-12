@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -28,6 +29,7 @@ HAS_ADAPTER_DEPS = all(
     _has_module(m) for m in ("httpx", "bs4", "lxml", "markdownify", "docx", "openpyxl")
 )
 HAS_PYDANTIC = _has_module("pydantic")
+HAS_GENAI = _has_module("google.genai")
 
 
 @dataclass
@@ -269,6 +271,80 @@ class TestAdapters(unittest.TestCase):
         )
         self.assertEqual(links, ["https://european.nccu.edu.tw/upload/23/doc/41866/rules.pdf"])
 
+    def test_detect_binary_ext_magic_bytes_and_rejects_fake_pdf_html(self) -> None:
+        from adapters import _detect_binary_ext
+
+        self.assertEqual(
+            _detect_binary_ext(b"%PDF-1.5\n...", "https://drive.usercontent.google.com/download", "application/octet-stream"),
+            ".pdf",
+        )
+        self.assertEqual(
+            _detect_binary_ext(b"   <!DOCTYPE html><html>viewer</html>", "https://www.law.nccu.edu.tw/xhr/file/rules.pdf", "text/html"),
+            "",
+        )
+        self.assertEqual(_detect_binary_ext(b"\x89PNG\r\n\x1a\n...", "img.png"), ".png")
+        self.assertEqual(_detect_binary_ext(b"\xff\xd8\xff\xe0...", "img.jpg"), ".jpg")
+
+    def test_extract_pdf_from_viewer_html(self) -> None:
+        from adapters import _extract_pdf_from_viewer_html
+
+        viewer_html = """
+        <!DOCTYPE html><html><script>
+        var pdfUrl = '/uploads/bulletin_file/file/6849395cdca3a34381bf4ded/rules.pdf';
+        </script></html>
+        """
+        resolved = _extract_pdf_from_viewer_html(
+            viewer_html, "https://www.law.nccu.edu.tw/xhr/announcements/file/6849395cdca3a34381bf4ded/rules.pdf"
+        )
+        self.assertEqual(
+            resolved,
+            "https://www.law.nccu.edu.tw/uploads/bulletin_file/file/6849395cdca3a34381bf4ded/rules.pdf",
+        )
+
+    def test_odt_extraction(self) -> None:
+        from adapters import _detect_binary_ext, _extract_odt_markdown
+
+        odt_xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<office:document-content '
+            'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+            'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+            'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">'
+            "<office:body><office:text>"
+            "<text:p>德語文化微學程科目表</text:p>"
+            "<table:table>"
+            "<table:table-row><table:table-cell><text:p>科目</text:p></table:table-cell>"
+            "<table:table-cell><text:p>學分</text:p></table:table-cell></table:table-row>"
+            "<table:table-row><table:table-cell><text:p>德國文化概論</text:p></table:table-cell>"
+            "<table:table-cell><text:p>4</text:p></table:table-cell></table:table-row>"
+            "</table:table>"
+            "</office:text></office:body></office:document-content>"
+        )
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("content.xml", odt_xml)
+        odt_bytes = buf.getvalue()
+        self.assertEqual(_detect_binary_ext(odt_bytes, "rules.odt"), ".odt")
+        md_out = _extract_odt_markdown(odt_bytes)
+        self.assertIn("德語文化微學程科目表", md_out)
+        self.assertIn("| 德國文化概論 | 4 |", md_out)
+
+    def test_attachment_priority_and_syllabus_img(self) -> None:
+        from adapters import _html_to_markdown_and_links
+
+        html = """
+        <html><body><main>
+          <a href="/uploads/form.docx">微學程修讀申請表</a>
+          <a href="/uploads/courses.pdf">修習科目一覽表</a>
+          <img alt="Site Logo" src="/assets/logo.png"/>
+          <img alt="115-1 人文創新學分學程 課程表" src="/upload/86/doc/42670/115-1_schedule.jpg"/>
+        </main></body></html>
+        """
+        _, links = _html_to_markdown_and_links(html, "https://ccis.nccu.edu.tw/PageDoc?fid=13560")
+        self.assertEqual(links[0], "https://ccis.nccu.edu.tw/uploads/courses.pdf")
+        self.assertIn("https://ccis.nccu.edu.tw/upload/86/doc/42670/115-1_schedule.jpg", links)
+        self.assertNotIn("https://ccis.nccu.edu.tw/assets/logo.png", links)
+
     def test_docx_and_xlsx_extraction_and_local_files(self) -> None:
         from docx import Document
         from openpyxl import Workbook
@@ -345,6 +421,15 @@ class TestPydanticSchemaInterop(unittest.TestCase):
         self.assertTrue(summary.changed)
         self.assertEqual(merged["name"], "測試跨領域學程")
         self.assertEqual(merged["cross_category_rules"][0]["min_total_count"], 2)
+
+    @unittest.skipUnless(HAS_GENAI, "google-genai not installed")
+    def test_gemini_t_schema_conversion(self) -> None:
+        from google.genai import _transformers
+        from schema import ExtractionResult
+
+        converted = _transformers.t_schema(None, ExtractionResult)
+        self.assertIsNotNone(converted)
+        self.assertIn("program", converted.properties)
 
 
 if __name__ == "__main__":

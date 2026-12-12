@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from merger import (
     STANDARD_DATA_FILES,
     TAICA_DATA_FILE,
+    normalize_text,
     safe_merge_program,
     validate_all_data_files,
 )
@@ -134,6 +135,35 @@ def _iter_programs(data_dir: Path):
         yield taica_path, TAICA_DATA_FILE, taica_data, taica_data.get("programs", {})
 
 
+def _prefetch_urls(
+    data_dir: Path,
+    only_pid: Optional[str] = None,
+    workers: int = 8,
+) -> dict[str, UnifiedSource]:
+    from adapters import fetch_url
+
+    url_cache: dict[str, UnifiedSource] = {}
+    target_urls: list[str] = []
+    seen_target_urls: set[str] = set()
+    for _, _, _, programs_root in _iter_programs(data_dir):
+        for _, progs in programs_root.items():
+            for pid, prog in progs.items():
+                if only_pid and pid != only_pid:
+                    continue
+                url = (prog.get("url") or "").strip()
+                if url and url not in seen_target_urls:
+                    seen_target_urls.add(url)
+                    target_urls.append(url)
+
+    if workers > 1 and len(target_urls) > 1:
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            futures = {url: executor.submit(fetch_url, url) for url in target_urls}
+            for url, future in futures.items():
+                url_cache[url] = future.result()
+
+    return url_cache
+
+
 def cmd_sync(args: argparse.Namespace) -> int:
     from adapters import fetch_url
     from normalizer import extract_program
@@ -144,24 +174,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     if snapshots_path.exists():
         snapshots = _load_json(snapshots_path)
 
-    url_cache: dict[str, UnifiedSource] = {}
-    target_urls: list[str] = []
-    seen_target_urls: set[str] = set()
-    for _, _, _, programs_root in _iter_programs(data_dir):
-        for _, progs in programs_root.items():
-            for pid, prog in progs.items():
-                if args.only and pid != args.only:
-                    continue
-                url = (prog.get("url") or "").strip()
-                if url and url not in seen_target_urls:
-                    seen_target_urls.add(url)
-                    target_urls.append(url)
-
-    if args.workers > 1 and len(target_urls) > 1:
-        with ThreadPoolExecutor(max_workers=args.workers) as executor:
-            futures = {url: executor.submit(fetch_url, url) for url in target_urls}
-            for url, future in futures.items():
-                url_cache[url] = future.result()
+    url_cache = _prefetch_urls(data_dir, only_pid=args.only, workers=args.workers)
 
     updated_items: list[dict[str, Any]] = []
     skipped_unchanged = 0
@@ -332,6 +345,116 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    """Audit whether each program's URL yields extractable course text or genuine syllabus attachments."""
+    from adapters import fetch_url
+
+    data_dir = Path(args.data_dir)
+    taica_categories: dict[str, list[str]] = {}
+    taica_path = data_dir / TAICA_DATA_FILE
+    if taica_path.exists():
+        taica_categories = _load_json(taica_path).get("categories") or {}
+
+    url_cache = _prefetch_urls(data_dir, only_pid=args.only, workers=args.workers)
+
+    text_ok: list[dict[str, Any]] = []
+    pdf_ok: list[dict[str, Any]] = []
+    image_ok: list[dict[str, Any]] = []
+    blind_spots: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    invalid_pdf_count = 0
+
+    for _, filename, _, programs_root in _iter_programs(data_dir):
+        is_taica = filename == TAICA_DATA_FILE
+        for _, progs in programs_root.items():
+            for pid, prog in progs.items():
+                if args.only and pid != args.only:
+                    continue
+                name = prog.get("name", pid)
+                url = (prog.get("url") or "").strip()
+                if not url:
+                    errors.append({"id": pid, "name": name, "url": "", "error": "缺少 url"})
+                    continue
+
+                courses: list[str] = []
+                for req in prog.get("requirements") or []:
+                    if is_taica and req.get("category_ref"):
+                        for ref in [r.strip() for r in req["category_ref"].split(",") if r.strip()]:
+                            for c in taica_categories.get(ref, []):
+                                courses.append(normalize_text(c))
+                    for c in req.get("courses") or []:
+                        courses.append(normalize_text(c.split("(")[0]))
+                courses = list(dict.fromkeys(c for c in courses if len(c) >= 2))
+
+                src = fetch_url(url, cache=url_cache)
+                if src.error:
+                    errors.append({"id": pid, "name": name, "url": url, "error": src.error})
+                    continue
+
+                for att in src.attachments:
+                    if att.mime_type == "application/pdf" and not att.data.startswith(b"%PDF-"):
+                        invalid_pdf_count += 1
+
+                norm_md = normalize_text(src.markdown_text)
+                matched = sum(1 for c in courses if c in norm_md)
+                pdfs = [a.filename for a in src.attachments if a.mime_type == "application/pdf"]
+                imgs = [a.filename for a in src.attachments if a.mime_type.startswith("image/")]
+                ratio = matched / max(len(courses), 1)
+
+                entry = {
+                    "id": pid,
+                    "name": name,
+                    "url": url,
+                    "matched": matched,
+                    "total": len(courses),
+                    "md_len": len(src.markdown_text),
+                    "pdfs": pdfs,
+                    "imgs": imgs,
+                }
+                if ratio >= 0.3 or matched >= 3:
+                    text_ok.append(entry)
+                elif pdfs:
+                    pdf_ok.append(entry)
+                elif imgs:
+                    image_ok.append(entry)
+                else:
+                    blind_spots.append(entry)
+
+    total = len(text_ok) + len(pdf_ok) + len(image_ok) + len(blind_spots) + len(errors)
+    extractable = len(text_ok) + len(pdf_ok) + len(image_ok)
+    lines = [
+        "## NCCU-Pro 科目表可萃取性稽核報告",
+        "",
+        f"- **總學程數**：{total}",
+        f"- **可實質萃取總計**：{extractable} / {total}",
+        f"  - `TEXT_OK`（HTML/Word/Excel/ODT 文字含科目表）：{len(text_ok)}",
+        f"  - `PDF_OK`（附帶有效 PDF 原檔）：{len(pdf_ok)}",
+        f"  - `IMAGE_OK`（附帶科目表圖片）：{len(image_ok)}",
+        f"- **BLIND_SPOT**（網頁可連但未抓到科目表文字或附件）：{len(blind_spots)}",
+        f"- **ERROR**（網址失敗或無效）：{len(errors)}",
+        f"- **假 PDF 檢查（非 %PDF- 標頭數量）**：{invalid_pdf_count}",
+        "",
+    ]
+    if blind_spots:
+        lines.append("### BLIND_SPOT 清單")
+        for b in blind_spots:
+            lines.append(
+                f"- **{b['name']}** (`{b['id']}`): matched={b['matched']}/{b['total']}, md_len={b['md_len']} — {b['url']}"
+            )
+        lines.append("")
+    if errors:
+        lines.append("### ERROR 清單")
+        for e in errors:
+            lines.append(f"- **{e['name']}** (`{e['id']}`): `{e['error']}` — {e['url']}")
+        lines.append("")
+
+    report_text = "\n".join(lines)
+    print(report_text)
+    if args.report:
+        Path(args.report).write_text(report_text, encoding="utf-8")
+    return 1 if invalid_pdf_count > 0 else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="NCCU-Pro 一體化課程匯入與定期同步工具")
     parser.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="backend/data 目錄路徑")
@@ -364,6 +487,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--report", default=None, help="輸出 Markdown 報告檔案路徑")
     p_sync.add_argument("--workers", type=int, default=8, help="同時抓取網址的執行緒數量 (預設 8)")
     p_sync.set_defaults(func=cmd_sync)
+
+    p_audit = sub.add_parser("audit", help="稽核所有學程網址是否能實質萃取出科目表文字或有效附件")
+    p_audit.add_argument("--only", default=None, help="僅針對單一 program_id 執行")
+    p_audit.add_argument("--workers", type=int, default=8, help="同時抓取網址的執行緒數量 (預設 8)")
+    p_audit.add_argument("--report", default=None, help="輸出 Markdown 報告檔案路徑")
+    p_audit.set_defaults(func=cmd_audit)
 
     return parser
 

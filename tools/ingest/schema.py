@@ -65,7 +65,7 @@ class MajorRestrictionSchema(BaseModel):
 
 class ProgramSchema(BaseModel):
     name: str = Field(..., description="學程完整名稱")
-    min_credits: float = Field(..., gt=0.0, description="學程最低畢業/取得證書總學分")
+    min_credits: float = Field(..., ge=0.0, description="學程最低畢業/取得證書總學分")
     description: str = Field(default="", description="學程通過條件精簡說明")
     url: str = Field(default="", description="官方網頁或檔案來源網址")
     general_education_courses: list[str] = Field(

@@ -2,671 +2,671 @@
     "credit_programs.json:文學院:taiwan_modern_world": {
         "url": "https://taiwan.nccu.edu.tw/PageDoc/Detail?fid=6881&id=6410",
         "content_hash": "ec11d7885f3f00162d87784fe0b99dd3904d103c1a9c39866e62fd51854da5a6",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:taiwan_modern_east_asia_interdisciplinary": {
         "url": "https://taiwan.nccu.edu.tw/PageDoc/Detail?fid=6886&id=6402",
         "content_hash": "973f0a06a92ed59525f30f2e63ce9e07e2ba020d3428fb18a555a5eb9cbe2a6b",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:modern_east_asian_history_international": {
         "url": "https://taiwan.nccu.edu.tw/PageDoc/Detail?fid=6888&id=6403",
         "content_hash": "4d9bf16b0e6df4d45a81a4f7a2aafd916ddc4b3d902fda85b59260989da86425",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:teaching_chinese": {
         "url": "https://tcsl.nccu.edu.tw/PageDoc/Detail?fid=13079&id=29303",
         "content_hash": "2c7eb486de31d79014e730ff39742850988b4f11ce1c673a9881e1746a64a6b3",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:taiwanese_literature_east_asia": {
         "url": "https://tailit.nccu.edu.tw/PageDoc/Detail?fid=6684&id=5342",
         "content_hash": "72470b3b935b05004de9c99439025635abcef4b6b12063a98bca20b1e20c7a3f",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:digital_humanities_technique_application": {
         "url": "https://ncculias.nccu.edu.tw/PageDoc/Detail?fid=6620&id=4912",
         "content_hash": "03a3e477c696ed583d786266ea54cceaf1b742a4e653ba12da91075aca91dc9d",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:southeast_asia_culture_religion_interdisciplinary": {
         "url": "https://religion.nccu.edu.tw/PageDoc/Detail?fid=6698&id=5366",
         "content_hash": "68c7e01029274d58af3e7c456d9fc428e2428a197ed3c186c74bf279e94a3802",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:modern_society_body_gender": {
         "url": "https://history.nccu.edu.tw/PageDoc/Detail?fid=8659&id=11303",
         "content_hash": "c3e0f0cb97155e48606c6bad41d483f35a4f7f3eb2777f2e0b1ea994b50bfd77",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:care_philosophy": {
         "url": "https://thinker.nccu.edu.tw/PageDoc/Detail?fid=10439&id=16817",
         "content_hash": "9eba5f0fc70da82d12aa13d2f447a9e438581017a8f2c5b3a6a70295a54c3514",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文學院:applied_chinese": {
         "url": "https://chinese.nccu.edu.tw/PageDoc/Detail?fid=10424&id=33018",
         "content_hash": "ea941d664250d41f17bcb6bd4b3801a6b03bd5f65dc6034b64bdb63994b1ac32",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:社會科學學院:PPESA": {
         "url": "https://css.nccu.edu.tw/%E7%B3%BB%E6%89%80%E5%AD%B8%E7%A8%8B/%E7%89%B9%E8%89%B2%E5%AD%B8%E7%A8%8B/%E4%BA%BA%E6%96%87%E9%A0%98%E8%A2%96%E6%A6%AE%E8%AD%BD%E5%AD%B8%E5%88%86%E5%AD%B8%E7%A8%8B/",
         "content_hash": "4fc191c671fe9dfc3f9fb8d54d6df059c07223fbef473ee5cf8dbb3d46ec55a8",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:社會科學學院:developement": {
         "url": "https://gids.nccu.edu.tw/PageDoc/Detail?fid=6726&id=5767",
         "content_hash": "3c054feb6490cf9bcb01eb084329bb7d153865a02e954e090c10ed3ca51cc5b2",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:社會科學學院:taiwan_indigenous_development": {
         "url": "https://ctid.nccu.edu.tw/course/curriculum",
         "content_hash": "ada05f4083df14d11eb083b5d63a30df6d5237d94008f11f663734bd191136ef",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:社會科學學院:museum": {
         "url": "http://museumprogram.nccu.edu.tw/pages/courses.html",
         "content_hash": "5e2551967dc9a19f1e5e861a0ccdfb8330fb47c9d0c24bb446c541dab122b1a3",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:商學院:biotechnology_management": {
         "url": "https://tiipm.nccu.edu.tw/zh_tw/BMP/bmp5",
         "content_hash": "3b2dd593d4a3c09d6a5c3c70ceb165c6cd8a84a551d1adc8873b059ab9408dd8",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:商學院:supply_chain_management_undergraduate": {
         "url": "https://commerce.nccu.edu.tw/zh_tw/feature/feature6/DProgram2",
-        "content_hash": "be824d4283b77ce47876f961667092e7f306f321b45df619b98f7101442b5524",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "242149f07377b3e06e1a0fa2ab750d98b514bac9ab7570b9eba54803cadf294d",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:商學院:mathematical_finance": {
         "url": "https://stat.nccu.edu.tw/zh_tw/Program/MathematicalFinance/classintro",
-        "content_hash": "b1ec46d500e70c43457f1690d5c47ada5dcdabfa5cf7901b751fc94649a9b719",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "d04f63193edf87177497df0903f59c671544d48850e83dd3dbb0558620728112",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:商學院:fintech": {
         "url": "https://www.ftrc.nccu.edu.tw/fintech/display/4",
         "content_hash": "90aadfb2c541858ed12454745a6740fa7374a40c1fb983c7b61eaaa21a778e28",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:外國語文學院:slavic_russian": {
         "url": "https://slavic.nccu.edu.tw/PageDoc/Detail?fid=6714&id=5531",
-        "content_hash": "6587175467a17b8c0931208cef0ebbf21eb2f78b088026c99310f11c0c1281c2",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "2d96130dee33903fb362c5c2c87fb027cfb28fa2d25fb545abec955c9440287a",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:外國語文學院:slavic_czech": {
         "url": "https://slavic.nccu.edu.tw/PageDoc/Detail?fid=6714&id=5531",
-        "content_hash": "6587175467a17b8c0931208cef0ebbf21eb2f78b088026c99310f11c0c1281c2",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "2d96130dee33903fb362c5c2c87fb027cfb28fa2d25fb545abec955c9440287a",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:外國語文學院:slavic_polish": {
         "url": "https://slavic.nccu.edu.tw/PageDoc/Detail?fid=6714&id=5531",
-        "content_hash": "6587175467a17b8c0931208cef0ebbf21eb2f78b088026c99310f11c0c1281c2",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "2d96130dee33903fb362c5c2c87fb027cfb28fa2d25fb545abec955c9440287a",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:外國語文學院:translation_cross_cultural": {
         "url": "https://foreign.nccu.edu.tw/portfolio-item/%E7%BF%BB%E8%AD%AF%E8%88%87%E8%B7%A8%E6%96%87%E5%8C%96%E5%AD%B8%E5%88%86%E5%AD%B8%E7%A8%8B/",
         "content_hash": "187b2b300dfafc095b67f9474d421b399901642cd2363361bba19dccad0ff925",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:外國語文學院:language_cognition_brain": {
         "url": "https://ling.nccu.edu.tw/PageDoc/Detail?fid=3576&id=1140",
         "content_hash": "3b99a62163431de7454646af5921302a47d9a8d5fd386f3fb02db69232a884e7",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:理學院:brain_science": {
         "url": "https://in.nccu.edu.tw/PageDoc/Detail?fid=3293&id=34490",
         "content_hash": "b76a7e31723acd336c3427d5ef462ec670e33e591e690f5605ca3f60cdd290e9",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:理學院:interdisciplinary_precision_health": {
         "url": "https://in.nccu.edu.tw/PageDoc/Detail?fid=13845&id=34966",
         "content_hash": "bfde02db1a9d5d2c10617e11db9a35649f7f0903d1f02e1157d5b5ce3066f874",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:國際事務學院:chinese_mainland_cross_strait_relations_interdisciplinary": {
         "url": "https://eastasia.nccu.edu.tw/PageDoc/Detail?fid=6740&id=5733",
-        "content_hash": "848b84afdb941485dd9fe20ea8292e65f9ee9d587270469d43e97a9660d403c3",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "ee843fc26419749295aa77dab3e122776fa32fe9c03a02f5a413c1bb523fad78",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:國際事務學院:EU_study_international_undergraduate": {
         "url": "https://ocia.nccu.edu.tw/PageDoc/Detail?fid=8469&id=9033",
         "content_hash": "029762d6951940e509d396b9189b9342143d53a7cf424516141404e2d8260636",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:國際事務學院:EU_study_international_master": {
         "url": "https://ocia.nccu.edu.tw/PageDoc/Detail?fid=8469&id=9033",
         "content_hash": "029762d6951940e509d396b9189b9342143d53a7cf424516141404e2d8260636",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:教育學院:STEAM": {
         "url": "https://drive.google.com/file/d/1B8RRt10k2SSl2aeFeW0KXP7ll_C7XyrC/view?usp=sharing",
-        "content_hash": "27829689fc56bbb92669f012d39b376f4781184b64cd9c536f76fcda7ede6184",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "903f05477b6e824e7ab59fdb2a8da02cb1d9f2e6b43e0716c96e2eff15db2b70",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:教育學院:EEE": {
         "url": "https://educ.nccu.edu.tw/PageDoc/Detail?fid=10257&id=14695",
         "content_hash": "08cfc9f865e477cf2b1d7036ca4d1442a493325d329163a433cc8f3884ec3edc",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:創新國際學院:global_governance_certified": {
         "url": "https://ici.nccu.edu.tw/PageDoc/Detail?fid=14413&id=37823",
-        "content_hash": "4331420114481fef4578d0f293a6b1710eb497dd7d26368896ff8f30736e3580",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "ba44a7ad4dc06193e151792527b986760ed1184efa6e46cfcd7151b98059f746",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:創新國際學院:austronesian_international": {
         "url": "https://ici.nccu.edu.tw/PageDoc/Detail?fid=14414&id=37828",
-        "content_hash": "0d6032c760f13e76dc9e01a7a59b41a6869178e1a5c5d172ec227b73119c5c08",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "64ea65f231b87763a6a655d371416a7877887727216e65693a2c09a28bc676d5",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:選舉研究中心:data_science_public_opinion_analysis": {
         "url": "https://esc.nccu.edu.tw/PageDoc/Detail?fid=10448&id=16956",
         "content_hash": "c0821ee30456919e1a69e415b3be87ec996aa20eacb6bbf6524b7ca096d43ae4",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:創新與創造力研究中心:X": {
         "url": "https://ccis.nccu.edu.tw/PageDoc?fid=13560",
-        "content_hash": "0fc1464784c674dda57687ba3ebbc5b3546f80b9be92a188822daec70ac97f6e",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "580c34e642045d5d0200efab152d1d15eea455bb2064e3e262d7915b1f756980",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:創新與創造力研究中心:innovation_creativity": {
         "url": "https://ccis.nccu.edu.tw/PageDoc?fid=13582",
-        "content_hash": "14bcd5a260297712ba73f4380ccae150c81a534afd2a5ea7df855fb66d7bf91e",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "e15f5f38fe50b94472991d658bd061c5453f751ebdd3b5a67432677005ab5d7b",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:文山共好USR計畫:social_practice_community_co_prosperity": {
         "url": "https://www.pbp-usr.nccu.edu.tw/nccuusrpbl",
-        "content_hash": "7b11bb4b42bd694e346ead8a90ff42adc191a0cc86158b832ccc577ec1632a7e",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "6114f02a13d9344ea324ee9329fe1195dac6e5d627d3487ab9c9363a4c8519b4",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:跨院:foreign_language_communication": {
         "url": "https://foreign.nccu.edu.tw/portfolio-item/%e5%a4%96%e8%aa%9e%e5%82%b3%e6%92%ad%e7%ac%ac%e4%ba%8c%e5%b0%88%e9%95%b7%e5%ad%b8%e7%a8%8b/",
-        "content_hash": "dfb53445b410ada40de9cb1e3bd56b0f55f499335045718abae7d82632db8ff6",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "6432d8ca2e7f53fc77043ae23cc75c3355a35b8f914495bf509fd295015879f5",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:跨院:patent": {
         "url": "https://phys.nccu.edu.tw/PageDoc/Detail?fid=4295&id=14622",
         "content_hash": "a0f42f4665a7bc473215bc3907a7694ad745477e44af7de7e3e76181100746ec",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:跨院:foreign_language_student_business_primer": {
         "url": "https://foreign.perdo.nccu.edu.tw/course",
         "content_hash": "5d77f970e1e7c5c4b326f80cec763362e839cae1819558706d6d6a110a0c4dcc",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "credit_programs.json:資訊學院:AI_interdisciplinary_credit": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=14432&id=38285",
-        "content_hash": "c4325bf60a1fc1ee8cb53b830db4c77e40a3e374de023519eb897603367db5e0",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "content_hash": "adf51a37bec8001a913ffb73c5d5208d6ad5e01abc187a2f598b6f7e37146c72",
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "micro_programs.json:文學院:library_data_science": {
         "url": "https://ncculias.nccu.edu.tw/PageDoc/Detail?fid=12090&id=23915",
         "content_hash": "3ef20a4ab5554ece60c75aa36a336839d8568707bbf5eb8d70b9e395ec7d7626",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:humanities_english": {
         "url": "https://la.nccu.edu.tw/PageDoc/Detail?fid=13210&id=30867",
         "content_hash": "3c361a47347dc62f5aaf8891eec7b71b3ab11750ca5929b52e3866399d7481dc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:phenomenology_humanities_social_sciences": {
         "url": "https://thinker.nccu.edu.tw/PageDoc/Detail?fid=13743&id=33405",
         "content_hash": "703bf1532f4bd71d1aef7f0e244efe401c54b981f219c4429f960940b7f22bf8",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:east_asian_practical_wisdom": {
         "url": "https://thinker.nccu.edu.tw/PageDoc/Detail?fid=13742&id=33404",
         "content_hash": "48bb2e390bea1d9829092477c1db8ae23b20c9744d082e08dc7b8d49f2963bd5",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:AI_and_the_humanistic_world": {
         "url": "https://thinker.nccu.edu.tw/PageDoc/Detail?fid=13794&id=34328",
         "content_hash": "74c7d9d76ff2f31900f4de60ee0385d4660678afff0a0019e0562b46c713e1b0",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:mandarin_teaching": {
         "url": "https://tcsl.nccu.edu.tw/PageDoc/Detail?fid=13796&id=34405",
         "content_hash": "9d99a504edaa915eb12dba1f08ed8ea150281db19bbe13221a523d592ffebae1",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:taiwanese_history_society": {
         "url": "https://taiwan.nccu.edu.tw/PageDoc/Detail?fid=13896&id=35162",
         "content_hash": "c0baf9d7fe708af1e9261f22f9655afa9abb33b9038893467da821d09b72569a",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:narrativity_creativity": {
         "url": "https://chinese.nccu.edu.tw/PageDoc/Detail?fid=13907&id=35389",
         "content_hash": "d564c1069b8198ce7b709881730976c353f1c90eba509e395e4d63211d706456",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:ancient_canon_contemporary_interpretations": {
         "url": "https://chinese.nccu.edu.tw/PageDoc/Detail?fid=13907&id=35392",
         "content_hash": "5bdb4d4dbc7ea0934b04a03f10a17d542c6f5409aa7f084286610c8073dcbe2a",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:EMI_AI": {
         "url": "https://css.nccu.edu.tw/%E5%85%AC%E5%91%8A/elementor-16038/",
-        "content_hash": "6673e215b2693ca3143f36f7a19890d90ab00606991d4d9102c14b68908a0213",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "64aad4ce314ea7b73c909e819eeec59043875092e7b877d77d20e9f3ae895484",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:museum": {
         "url": "http://museumprogram.nccu.edu.tw/pages/news_20251202-1.html",
         "content_hash": "a9e473b99008661504868ad14da63b65ea46496ade9e6ff5fe0e05c7c0a24750",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:austronesian": {
         "url": "https://ofas.nccu.edu.tw/news/76",
-        "content_hash": "a90bb10d844b0805309a551659a51a902e1999f2564b94d1266f8d7eaf78a6ca",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "6bb5aa038d8c6df9025f2695292dbe33f749abaee0df847d22171f1229b8d540",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:indigenous_develop": {
         "url": "https://ctid.nccu.edu.tw/news/20",
         "content_hash": "d01c3e1f201e85e2557b9f21a53292df709eda257c6327ac9e3a0942f52f0618",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:normal_public_finance": {
         "url": "https://pf.nccu.edu.tw/PageDoc/Detail?fid=14917&id=42604",
         "content_hash": "78fe705925bbb0e8e8b02b149b558da4be1853cbad0eb34b7a842463e4f8edea",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:public_economics": {
         "url": "https://pf.nccu.edu.tw/PageDoc/Detail?fid=14918&id=42607",
         "content_hash": "858e8956b77f6aa9833b5cb482ad79d318cff24f7d431b3128c571761ed0bd1c",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:public_finance_management": {
         "url": "https://pf.nccu.edu.tw/PageDoc/Detail?fid=14919&id=42609",
         "content_hash": "c3f44525b690242771eb8f9a7dae221bab2eda34426ee2934ffbbb1ea1c0e6c0",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:taxation": {
         "url": "https://pf.nccu.edu.tw/PageDoc/Detail?fid=14920&id=42611",
         "content_hash": "7be3b2a3c8fcb99c4c59f343402e1a988d5243f52beb23c98b819fe21a345546",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:business_analytics": {
         "url": "https://ib.nccu.edu.tw/zh_tw/Programs/Microprogram/BusinessAnalysis/-%E5%95%86%E6%A5%AD%E5%88%86%E6%9E%90%E5%BE%AE%E5%AD%B8%E7%A8%8B-%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8-47461076",
-        "content_hash": "34745711737384dd4591676b450e440f014a8fa4672adbdf88ad6fc3b4952abc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "258d17acead081c2cbac6a895e7cf032f71ba112c1a9bcdfae90c81dfae9d7ec",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:business_forecasting_financial_analysis": {
         "url": "https://ib.nccu.edu.tw/zh_tw/Programs/Microprogram/BusinessAnalytics/-%E5%95%86%E6%83%85%E9%A0%90%E6%B8%AC%E8%88%87%E8%B2%A1%E5%8B%99%E5%88%86%E6%9E%90%E5%BE%AE%E5%AD%B8%E7%A8%8B-%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8-82749816",
-        "content_hash": "288e8c984308f3076639de379129752283ff70533626b50f86b9dd5f903a39a0",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "eee91355cd345b524a005238a69e8e748f9c4be1052f0fe3c2df30a2290050f0",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:international_trade_law": {
         "url": "https://ib.nccu.edu.tw/zh_tw/Programs/Microprogram/InternationalEconomicTradeLaw/-%E5%9C%8B%E9%9A%9B%E7%B6%93%E8%B2%BF%E6%B3%95%E5%BE%AE%E5%AD%B8%E7%A8%8B-%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8-82108131",
-        "content_hash": "53eceba60daca75a62af9edf1c66d70659bf23a4176d008fc5105e4de22d3228",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "81999c07216139e13f49763a71565fe62bbf73faa193d1acf937c0cf39ce89b3",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:financial_instrument_quantitative_analysis": {
         "url": "https://nccumab-micro-programs.netlify.app/courses_quant",
         "content_hash": "39e1ff4d9f1ec4f7f058b9606086d9fe28cecc0862f09b8cbd4f6bcc7728445c",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:financial_institution_monetary_policy": {
         "url": "https://nccumab-micro-programs.netlify.app/courses_institution",
         "content_hash": "1e5f0f5a495c9e5b9e5b7b702bb45c0e492e7ad999288512811d1e4a0eaf42d8",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:human_resource_management_introductory": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs107",
         "content_hash": "01a88354bf75b634f4911c81d1421463c6c5aee84d32db0b1f4d20c7f6639651",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:supply_chain_management_introductory": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs105",
-        "content_hash": "9646aa7a6ec71b28658375179c37f49f973dc58a329de3ea10cabb32bdadd3b6",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "6d0614da8c9a6f3668f14c02b3814a8cff550f2ef957d7d71139fb3d4207aee7",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:marketing_introductory": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs102",
         "content_hash": "44265169343053c2e335c45901cf85f3f652a14cd543afc3fc7a55fa1f180b0e",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:financial_management": {
         "url": "https://finance.nccu.edu.tw/zh_tw/Curriculum/FinancialManagementMicroProgram/FinancialManagementMicroProgram2",
         "content_hash": "f35d9f65d292361e5f0f59b518031f26a6f6a11cc662ecf63d5b7c34f2f29bde",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:商學院:AI_commerce": {
         "url": "https://perdo.nccu.edu.tw/zh_tw/business/business8",
-        "content_hash": "17b951fcfd803b539d768509b584f556178c2d9ecd6b4c3e0cdfd034e04b04ae",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "64bf7c93c470407ae25f0106741791f950f61a7d0d5a940b656a2ce407f52589",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:傳播學院:environmental_communication": {
         "url": "https://comm.nccu.edu.tw/PageDoc/Detail?fid=13818&id=34627",
         "content_hash": "515a2a19c00a41c72cbf1212534298b0c288ffe663b3bdab63cee7fbfc779a84",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:傳播學院:international_communication_EMI": {
         "url": "https://comm.nccu.edu.tw/PageDoc/Detail?fid=13904&id=35368",
         "content_hash": "d4c92f0950626d835ae843107fe28f1ae3b923b038060817ca7275e65bd7e5cf",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:basic_japanese": {
         "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13861&id=35035",
         "content_hash": "ed00ebc87d1355148cb25159c3c885de062152ffcf546335a9c2b497254570bc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:japanese_therory_application": {
         "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13862&id=35036",
         "content_hash": "ed00ebc87d1355148cb25159c3c885de062152ffcf546335a9c2b497254570bc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:know_japan": {
         "url": "https://japanese.nccu.edu.tw/PageDoc/Detail?fid=13863&id=35037",
         "content_hash": "ed00ebc87d1355148cb25159c3c885de062152ffcf546335a9c2b497254570bc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:translation_cross_cultural": {
         "url": "https://foreign.nccu.edu.tw/portfolio-item/%e7%bf%bb%e8%ad%af%e8%88%87%e8%b7%a8%e6%96%87%e5%8c%96%e5%be%ae%e5%ad%b8%e7%a8%8b/",
         "content_hash": "0eab10f75ea2f52f515de85b3e98a5067f1b0938dec3a6f9c9b119dde568250c",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:slavic_culture": {
         "url": "https://slavic.nccu.edu.tw/PageDoc/Detail?fid=13897&id=35257",
         "content_hash": "9616c3ccddb0762c9ffcadf0e355294ac7ffca19f322ce77405261caa8b1fabc",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:slavic_literature": {
         "url": "https://slavic.nccu.edu.tw/PageDoc/Detail?fid=13897&id=35263",
         "content_hash": "320f64f41503278a767f43a276ea2e461c1f4d24399828a09695a731c806f07a",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:法學院:environment_law": {
         "url": "https://www.law.nccu.edu.tw/zh_tw/departments/microprogram/%E7%92%B0%E5%A2%83%E8%88%87%E6%B3%95%E5%BE%8B%E5%BE%AE%E5%AD%B8%E7%A8%8B-69336800",
-        "content_hash": "436fc69d9a3254599269573e8dc3e517fefdcbc0fcfb885077f88b36ea457b3e",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "4248349483058d7a8ff2bfb24c4caf4fdcdc9151feeff394b9d8920c7cf60220",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:法學院:family_law": {
         "url": "https://www.law.nccu.edu.tw/zh_tw/departments/microprogram/%E5%AE%B6%E4%BA%8B%E6%B3%95%E5%BE%8B%E5%B0%88%E6%A5%AD%E5%BE%AE%E5%AD%B8%E7%A8%8B-28900317",
-        "content_hash": "d6042b56c6795c905ed53fd37feeaefd1dfbc5baa563856faa01c2336e28078f",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "5bbebe55c601e49556d19f26150f35ecdbd617bcf0aca1cd3bad73782f151940",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:法學院:civil_contract_litigation_practice": {
         "url": "https://www.law.nccu.edu.tw/zh_tw/departments/microprogram/%E6%B0%91%E4%BA%8B%E5%A5%91%E7%B4%84%E8%A8%B4%E8%A8%9F%E5%AF%A6%E5%8B%99%E5%B0%88%E6%A5%AD%E5%BE%AE%E5%AD%B8%E7%A8%8B-26275688",
-        "content_hash": "fff77f18066a1471a839315511400709c007a5788aeea80eef949b58ae002512",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "a8c60d373d08615f95b32ecbf197a13280617e51773cf18be13e25ba8731d92b",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:法學院:intellectual_property_business": {
         "url": "https://www.law.nccu.edu.tw/zh_tw/departments/microprogram/%E6%99%BA%E8%B2%A1%E5%95%86%E5%8B%99%E5%BE%AE%E5%AD%B8%E7%A8%8B-2258418",
-        "content_hash": "2b9b668e70692823f05dad1bbcc3c5451fef4b4c4664050763c28ce81cff947c",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "6e5de5653de0ceed2e94d005015f154709c991e7732c3e85c3b21e14407a2cf6",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:quantum_computation": {
         "url": "https://phys.nccu.edu.tw/PageDoc/Detail?fid=11929&id=21595",
         "content_hash": "791ab8c0892f9ecc8503320600f71303a7ca6732b80df2b74fbb3262a2435551",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:mathematical_information": {
         "url": "https://ms.nccu.edu.tw/PageDoc/Detail?fid=13734&id=33341",
         "content_hash": "7ea83fce4f0c87a221d55af18094e90357c1e88cf8e79404e80b240905397d74",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:AI_industry_applications": {
         "url": "https://ms.nccu.edu.tw/PageDoc/Detail?fid=13735&id=33342",
         "content_hash": "554187a17a7f0c87ca3fbcfdf7f5b45a1e919c5f0be7fd02478c2be0ac9e27ce",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:financial_mathematics": {
         "url": "https://ms.nccu.edu.tw/PageDoc/Detail?fid=13736&id=33343",
         "content_hash": "7ec22c60cf7bee1c986d907d766233d8e5ab14234d2b1e3a0e501a7a9b2ceef3",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:mathematical_statistics": {
         "url": "https://ms.nccu.edu.tw/PageDoc/Detail?fid=13737&id=33344",
         "content_hash": "49d5fea4db33fd46cd38e8836817daff98683b2d9db86e341b10f3a4670e2f1e",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:理學院:actuarial_fundamentals": {
         "url": "https://ms.nccu.edu.tw/PageDoc/Detail?fid=13738&id=33348",
         "content_hash": "8c4e62b899856274bc93f23df261eacd97cfeea69f66ec1959cc1b25cb948c7f",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:國際事務學院:defense_security": {
         "url": "https://ocia.nccu.edu.tw/PageDoc/Detail?fid=13842&id=34932",
         "content_hash": "4a845792603d9968a8bd3b3fe92c47bd86a9a47364bea82b3f3884574dc59389",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:國際事務學院:global_development_partnership": {
         "url": "https://ocia.nccu.edu.tw/PageDoc/Detail?fid=13843&id=34935",
         "content_hash": "869ce90e160fd99229abbfaec995a9e9537ce3b12492437571561c9b977adc94",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:國際事務學院:china_studies": {
         "url": "https://eastasia.nccu.edu.tw/PageDoc/Detail?fid=13905&id=35371",
         "content_hash": "e5e6dc6fc504fb89926f88983308a42f7f999a4fb32edbb41d9182906d91fa78",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:國際事務學院:southeast_asian_area_studies": {
         "url": "https://eastasia.nccu.edu.tw/PageDoc/Detail?fid=13906&id=35373",
         "content_hash": "505f75af61647237a3dd50a0961ab4468bce3508ee9316c99d374550e3e37d79",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:國際事務學院:russia_central_east_europe": {
         "url": "https://rustudy.nccu.edu.tw/PageDoc/Detail?fid=619&id=36019",
         "content_hash": "df23a5af4f9ce5663c91b6daa001ffedfb2387359ad8480e87b37d91f9b25a18",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:創新國際學院:EMI_AI_innovative_application": {
         "url": "https://ici.nccu.edu.tw/PageDoc/Detail?fid=14328&id=37830",
-        "content_hash": "75c37ab86040677c450ab5bf6d64db28cca25608813ad91a392648be52fb12ed",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "04975d602ffa113327f9530893d2b05dcd8dd4b9712671e1d390b228fd2848cd",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:創新國際學院:EMI_sustainable_transitions_in_global_governance": {
         "url": "https://ici.nccu.edu.tw/PageDoc/Detail?fid=14850&id=41973",
         "content_hash": "92d2777244edbc55ccf8fdbe034cb335357e3f0a6a4aa656a58d0c70b0af0ee7",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:computer_science_AI": {
         "url": "https://www.cs.nccu.edu.tw/uploads/regulation/tw/microcourse.pdf",
         "content_hash": "39e0833396cc0e7c4034895c16aad03c8e496c912c864b4cd4844428771bed00",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:computer_science_multimedia": {
         "url": "https://www.cs.nccu.edu.tw/uploads/regulation/tw/microcourse.pdf",
         "content_hash": "39e0833396cc0e7c4034895c16aad03c8e496c912c864b4cd4844428771bed00",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:computer_science_information_security": {
         "url": "https://www.cs.nccu.edu.tw/uploads/regulation/tw/microcourse.pdf",
         "content_hash": "39e0833396cc0e7c4034895c16aad03c8e496c912c864b4cd4844428771bed00",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:computer_science_network_information_system": {
         "url": "https://www.cs.nccu.edu.tw/uploads/regulation/tw/microcourse.pdf",
         "content_hash": "39e0833396cc0e7c4034895c16aad03c8e496c912c864b4cd4844428771bed00",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:information_security": {
         "url": "https://mpis.nccu.edu.tw/PageDoc/Detail?fid=13045&id=28685",
-        "content_hash": "80a966168e790aace64ee936a9aefcbf15a10b28c2a4b2ce42309ac633006886",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "681330df4dca6a3ccfbf2bd2a0da902bc62af6af00d210c28c7ef7278fb5ad4c",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:資訊學院:emerging_information_technology_english": {
         "url": "https://coi.nccu.edu.tw/PageDoc/Detail?fid=13712&id=33124",
         "content_hash": "208fe53e842bf20b1cc2342395f72f6b55ca654d9df1bb9b35dd460876747f6f",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:X實驗學院:action_practice": {
         "url": "https://x.nccu.edu.tw/about-college/regulations?page=2&fbclid=IwY2xjawP-eORleHRuA2FlbQIxMABicmlkETJtbnlsZ0NQNnJaYVFkQUpVc3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHrPzf1IFT3_fA--pSq38mPxLGXOUsJQbVrfak3dryLMZWSDmxHwk1pwI4668_aem_n_8451CUE8ZuQ4f47rsNrw",
         "content_hash": "9ab499a8aa067c1d2516c731df9e8d6fbd40131bc9fd82144516a64b96f5d50c",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:創新與創造力研究中心:humanities_technology": {
         "url": "https://ccis.nccu.edu.tw/PageDoc/Detail?fid=13291&id=31700",
         "content_hash": "2dc8ce45b33e12f03ce2cdf5317401f5598d5ac3cb76c642722823e6e4c2c8df",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:人工智慧跨域研究中心:AI_interdisciplinary": {
         "url": "https://iaic.nccu.edu.tw/micro-program",
-        "content_hash": "00e19d41440b46bd584e1bedeb1292f710cc265f4dc126b826f63df92a804ef8",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "c951a17eceb5dbe56556cf2c878858789c71aaccf7083a6e9da19933c5fcf840",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:innovation_entrepreneurship": {
         "url": "https://oie.nccuc.tw/program/course",
         "content_hash": "373ea2a18b02525c7c213244c43fac970753d3ab0ecaf9bbdebff8c30cc053cb",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:corporate_sustainability_finance_undergraduate": {
         "url": "https://sp.nccuc.tw/curriculum",
         "content_hash": "bf2c4706d489f9a0cef20eeab3a643f4467807a35ec36c7ba6071ae5fe3e9a18",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:corporate_sustainability_finance_master": {
         "url": "https://sp.nccuc.tw/curriculum",
         "content_hash": "bf2c4706d489f9a0cef20eeab3a643f4467807a35ec36c7ba6071ae5fe3e9a18",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:supply_chain_management_master": {
         "url": "https://commerce.nccu.edu.tw/zh_tw/feature/feature6/DProgram2",
-        "content_hash": "be824d4283b77ce47876f961667092e7f306f321b45df619b98f7101442b5524",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "242149f07377b3e06e1a0fa2ab750d98b514bac9ab7570b9eba54803cadf294d",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:financial_engineering_master": {
         "url": "https://banking.nccu.edu.tw/zh_tw/News/%E7%89%B9%E8%89%B2%E5%AD%B8%E7%A8%8B-57307707",
         "content_hash": "cb188495a89b6941e8f973eb67b5270c89eabca0899d59a1412bf244742babdf",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:CIMA": {
         "url": "https://acct.nccu.edu.tw/zh_tw/Programs/CIMA",
-        "content_hash": "facb3faff9f5b85762a625b3bb84706b166d23d46a823c6cbf5d8533535893f9",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "6404cfdf2094a18da70a0fcae258c491d4646b5fa5a6bc7c4d96abb317033206",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:big_data_analysis": {
         "url": "https://stat.nccu.edu.tw/zh_tw/Program/BigData/classintro2",
-        "content_hash": "ef4053e92efa9ba46f5bf97c1099542fca7a833987d547db70ad5e8a36aa82e3",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "4c275fddafc9de0623cbb1032795751ae2cd35ad940c1ac0ebf9e4c78e3b7c4d",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:operation_supply_chain_management": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs105",
-        "content_hash": "9646aa7a6ec71b28658375179c37f49f973dc58a329de3ea10cabb32bdadd3b6",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "6d0614da8c9a6f3668f14c02b3814a8cff550f2ef957d7d71139fb3d4207aee7",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:human_resource_management_undergraduate": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs107",
         "content_hash": "01a88354bf75b634f4911c81d1421463c6c5aee84d32db0b1f4d20c7f6639651",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:human_resource_management_master": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs107",
         "content_hash": "01a88354bf75b634f4911c81d1421463c6c5aee84d32db0b1f4d20c7f6639651",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:marketing_undergraduate": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs102",
         "content_hash": "44265169343053c2e335c45901cf85f3f652a14cd543afc3fc7a55fa1f180b0e",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:marketing_master": {
         "url": "https://ba.nccu.edu.tw/zh_tw/programs/Programs102",
         "content_hash": "44265169343053c2e335c45901cf85f3f652a14cd543afc3fc7a55fa1f180b0e",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:CFA": {
         "url": "https://finance.nccu.edu.tw/zh_tw/news/114%E5%AD%B8%E5%B9%B4%E5%BA%A6%E8%B2%A1%E7%AE%A1%E7%B3%BB%E5%AD%B8%E5%A3%AB%E7%8F%ADCFA%E6%A0%B8%E5%BF%83%E5%AD%B8%E7%A8%8B%E7%94%B3%E8%AB%8B%E5%85%AC%E5%91%8A-%E6%94%B6%E4%BB%B6%E6%88%AA%E6%AD%A2%E6%97%A5-114-04-30-46758350",
-        "content_hash": "b554c8da69b6e2e1a8a9415c8283f6d987508f3658a66d7ca69cf19542c1e389",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "af3f702d729ccf13525ad3e1dcc0cbd194be5462ab79ac9aad227cc8eff99692",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:real_property_financial_management": {
         "url": "https://finance.nccu.edu.tw/zh_tw/news/114%E5%AD%B8%E5%B9%B4%E5%BA%A6%E8%B2%A1%E7%AE%A1%E7%B3%BB%E4%B8%8D%E5%8B%95%E7%94%A2%E8%B2%A1%E5%8B%99%E8%88%87%E7%AE%A1%E7%90%86%E6%A0%B8%E5%BF%83%E5%AD%B8%E7%A8%8B%E7%AC%AC%E4%BA%8C%E6%AC%A1%E7%94%B3%E8%AB%8B%E5%85%AC%E5%91%8A-%E6%94%B6%E4%BB%B6%E6%88%AA%E6%AD%A2%E6%97%A5-114-11-05-96720422",
-        "content_hash": "93933504b596b3e4d983729c400f2b5bacca8c61afcdbb36b5a7c55f80f8611b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "content_hash": "9017e2a5ffa278ee8e477128e0803fcdacdb310fc4a769d4c17ab184fd7f7a8a",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:actuarial_statistics": {
         "url": "https://rmi.nccu.edu.tw/zh_tw/Curriculum/Regulations/bachelor1/%E5%9C%8B%EF%A7%B7%E6%94%BF%E6%B2%BB%E5%A4%A7%E5%AD%B8-%EF%A8%9D%E7%AE%97%E7%B5%B1%E8%A8%88-%E5%AD%B8%E7%A8%8B%EF%BC%88%E5%A4%A7%E5%AD%B8%E9%83%A8%EF%BC%89%E8%BE%A6%E6%B3%95-58350033",
         "content_hash": "8f1921bd1e4479de541c0f2e40706408a984704d9f953c4720b6b0614bdd18f2",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "taica_programs.json:TAICA:taica_ai_exploration": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=13564&id=31708",
         "content_hash": "e4525ab4e6654b5f2a03a133f45ef7740668fc5aa6c738b8b95de88930a4691b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "taica_programs.json:TAICA:taica_ai_industrial": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=13564&id=31708",
         "content_hash": "e4525ab4e6654b5f2a03a133f45ef7740668fc5aa6c738b8b95de88930a4691b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "taica_programs.json:TAICA:taica_ai_nlp": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=13564&id=31708",
         "content_hash": "e4525ab4e6654b5f2a03a133f45ef7740668fc5aa6c738b8b95de88930a4691b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "taica_programs.json:TAICA:taica_ai_vision": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=13564&id=31708",
         "content_hash": "e4525ab4e6654b5f2a03a133f45ef7740668fc5aa6c738b8b95de88930a4691b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "taica_programs.json:TAICA:taica_ai_infosec": {
         "url": "https://bpai.nccu.edu.tw/PageDoc/Detail?fid=13564&id=31708",
         "content_hash": "e4525ab4e6654b5f2a03a133f45ef7740668fc5aa6c738b8b95de88930a4691b",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "credit_programs.json:社會科學學院:technology_social_innovation": {
         "url": "https://css.nccu.edu.tw/wp-content/uploads/2022/04/3%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A84020.pdf",
         "content_hash": "f726d901e1966124658d977d6f4da29e743b65b20c0550e5ee75462a3c36a13a",
-        "checked_at": "2026-12-12T15:16:25.823870+00:00"
+        "checked_at": "2026-12-12T15:24:38.015748+00:00"
     },
     "micro_programs.json:文學院:body_gender_medical_care": {
         "url": "https://history.nccu.edu.tw/PageDoc/Detail?fid=13849&id=35040",
         "content_hash": "7bca8bc4cc0f5565d29e0ac6f8bb0ac26c86301e2e44f803312076ed12c22f9d",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:migrant_ocean_international_intractive": {
         "url": "https://history.nccu.edu.tw/PageDoc?fid=13865",
         "content_hash": "f650625303e61e526cb79d86b085e8d53b66baecd5b79915ec7a9b08ef48a672",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:religion_interdisciplinary_communication": {
         "url": "https://history.nccu.edu.tw/PageDoc?fid=13867",
         "content_hash": "10f25c8fe6e2a50840c8f9a86921f29babbf660edb471c5b68fb7475d5f98b67",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:文學院:folk_solcial_culture_assets": {
         "url": "https://history.nccu.edu.tw/PageDoc?fid=13866",
         "content_hash": "16c5c17dcccec9fdbff6bf0e7bd0dfa6850f89ae456d8a56ec3bce7670f78108",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:社會科學學院:spatial_planning": {
         "url": "https://landeconomics.nccu.edu.tw/upload/29/doc/28571/%E5%9C%8B%E7%AB%8B%E6%94%BF%E6%B2%BB%E5%A4%A7%E5%AD%B8%E5%9C%B0%E6%94%BF%E5%AD%B8%E7%B3%BB%E5%9C%8B%E5%9C%9F%E8%A8%88%E7%95%AB%E5%BE%AE%E5%AD%B8%E7%A8%8B%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8.pdf",
         "content_hash": "985b8244fda6fc29f651fc0e3e17dc7a36794fc471dcd45885bc19b38dbbd660",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:bilingual_interdisciplinary": {
         "url": "https://english.nccu.edu.tw/upload/31/doc/35050/%E5%9C%8B%E7%AB%8B%E6%94%BF%E6%B2%BB%E5%A4%A7%E5%AD%B8%E8%8B%B1%E5%9C%8B%E8%AA%9E%E6%96%87%E5%AD%B8%E7%B3%BB%E9%9B%99%E8%AA%9E%E8%B7%A8%E5%9F%9F%E5%BE%AE%E5%AD%B8%E7%A8%8B%E6%96%BD%E8%A1%8C%E7%B4%B0%E5%89%87.pdf",
         "content_hash": "8206d0568550a420f85e4e7df1a838133a0e8d61347d7616d4b2dbf54879aae2",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:german_culture": {
         "url": "https://european.nccu.edu.tw/PageDoc/Detail?fid=6640&id=41866",
-        "content_hash": "cdf2ba3194ac6a6bfc062d00f680a264a961a3820d39a46c72636a15bdc3ed2f",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "content_hash": "382805c8fb9e4be642430cd41d313715d3bebc1d73693296e85e6e716b782076",
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:外國語文學院:hipster_creatio_EMI": {
         "url": "https://english.nccu.edu.tw/upload/31/doc/35053/%E6%96%87%E9%9D%92%E5%89%B5%E6%84%8F%E8%8B%B1%E6%96%87%E5%BE%AE%E5%AD%B8%E7%A8%8B%E6%96%BD%E8%A1%8C%E7%B4%B0%E5%89%87.pdf",
         "content_hash": "484ec22dc53639836e70abc692ef7f8d4904cdb84260bcde4bf89ac7b0e1c8d9",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:教育學院:instructional_media_technology": {
         "url": "https://edu.nccu.edu.tw/upload/55/doc/35524/(%E6%A0%B8%E5%AE%9A)%E5%9C%8B%E7%AB%8B%E6%94%BF%E6%B2%BB%E5%A4%A7%E5%AD%B8%E6%95%99%E8%82%B2%E5%AD%B8%E7%B3%BB%E6%95%99%E5%AD%B8%E5%AA%92%E9%AB%94%E8%88%87%E7%A7%91%E6%8A%80%E5%BE%AE%E5%AD%B8%E7%A8%8B%E6%96%BD%E8%A1%8C%E7%B4%B0%E5%89%87.pdf",
         "content_hash": "cc471dfc7fb068c4a5f72cc008f3d23e2537cd4084779116a4dc2f3600b3c754",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "micro_programs.json:教育學院:teenager_psychology_learning_counseling_design": {
         "url": "https://edu.nccu.edu.tw/upload/55/doc/35525/(%E6%A0%B8%E5%AE%9A)%E5%9C%8B%E7%AB%8B%E6%94%BF%E6%B2%BB%E5%A4%A7%E5%AD%B8%E6%95%99%E8%82%B2%E5%AD%B8%E7%B3%BB%E9%9D%92%E5%B0%91%E5%B9%B4%E5%BF%83%E7%90%86%E3%80%81%E5%AD%B8%E7%BF%92%E8%88%87%E8%BC%94%E5%B0%8E%E8%A8%AD%E8%A8%88%E5%BE%AE%E5%AD%B8%E7%A8%8B%E6%96%BD%E8%A1%8C%E7%B4%B0%E5%89%87.pdf",
         "content_hash": "7b2b039b8f983bf8bc63f23cfbb448b4df0940ce5fde656182972463cbe84fe0",
-        "checked_at": "2026-12-12T15:16:25.824372+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:business_economics": {
         "url": "https://ib.nccu.edu.tw/zh_tw/Programs/Bachelor_program/Economics/-%E5%95%86%E6%A5%AD%E7%B6%93%E6%BF%9F%E5%AD%B8%E7%A8%8B-%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8-58618654",
         "content_hash": "6d32a05672a93f981bdfe7348299bc5fd8757f6019766b0f3661fdc285c56ba0",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     },
     "commerce_specialty_programs.json:商學院:global_business_forecasting_investment_analysis": {
         "url": "https://ib.nccu.edu.tw/zh_tw/Programs/Bachelor_program/Global_Business/-%E5%85%A8%E7%90%83%E5%95%86%E6%83%85%E9%A0%90%E6%B8%AC%E8%88%87%E6%8A%95%E8%B3%87%E5%88%86%E6%9E%90%E5%B0%88%E9%95%B7%E5%AD%B8%E7%A8%8B-%E4%BF%AE%E7%BF%92%E7%A7%91%E7%9B%AE%E4%B8%80%E8%A6%BD%E8%A1%A8-62341925",
         "content_hash": "d3b327ee9f73e9881514c8b4ee584e2d6359b347dcc579b6174c1d171f0a27c6",
-        "checked_at": "2026-12-12T15:16:25.825381+00:00"
+        "checked_at": "2026-12-12T15:24:38.017255+00:00"
     }
 }

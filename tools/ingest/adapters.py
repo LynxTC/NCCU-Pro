@@ -1,4 +1,4 @@
-"""Unified input adapters: convert heterogeneous web pages, PDFs, Word, Excel, images, and raw text into a common representation."""
+"""Unified input adapters: convert heterogeneous web pages, PDFs, Word, Excel, ODT, images, and raw text into a common representation."""
 
 from __future__ import annotations
 
@@ -6,10 +6,12 @@ import hashlib
 import io
 import mimetypes
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -20,8 +22,24 @@ from openpyxl import load_workbook
 MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
 MAX_ATTACHMENTS_PER_PAGE = 5
 
-ATTACHMENT_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".png", ".jpg", ".jpeg", ".webp"}
-ATTACHMENT_HINTS = ("downloadfile", "attachment", "/uploads/", "regulation")
+ATTACHMENT_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".odt", ".png", ".jpg", ".jpeg", ".webp"}
+ATTACHMENT_HINTS = ("downloadfile", "attachment", "/uploads/", "regulation", "/xhr/announcements/file/")
+
+SYLLABUS_PRIORITY_KEYWORDS = (
+    "科目",
+    "一覽表",
+    "課程",
+    "課表",
+    "細則",
+    "辦法",
+    "規範",
+    "course",
+    "curriculum",
+    "syllabus",
+)
+LOW_PRIORITY_KEYWORDS = ("申請表", "申請書", "錄取名單", "核准名單", "切結書")
+IMG_SYLLABUS_KEYWORDS = ("科目", "課表", "課程", "學程", "架構")
+IMG_IGNORE_KEYWORDS = ("logo", "icon", "banner", "avatar", "eye", "back", "top")
 
 
 @dataclass
@@ -113,6 +131,120 @@ def _extract_xlsx_markdown(data: bytes) -> str:
     return "\n\n".join(parts)
 
 
+def _extract_odt_markdown(data: bytes) -> str:
+    """Extract paragraphs and tables from an OpenDocument Text (.odt) file as Markdown."""
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        content_xml = zf.read("content.xml")
+
+    root = ET.fromstring(content_xml)
+    parts: list[str] = []
+
+    def local_name(tag: str) -> str:
+        return tag.split("}", 1)[-1] if "}" in tag else tag
+
+    def collect_text(elem: ET.Element) -> str:
+        return re.sub(r"\s+", " ", "".join(elem.itertext())).strip()
+
+    def walk(parent: ET.Element) -> None:
+        for child in parent:
+            lname = local_name(child.tag)
+            if lname in ("p", "h"):
+                txt = collect_text(child)
+                if txt:
+                    parts.append(txt)
+            elif lname == "table":
+                rows: list[list[str]] = []
+                for row_elem in child:
+                    if local_name(row_elem.tag) == "table-row":
+                        cells = [
+                            collect_text(cell_elem).replace("|", "\\|")
+                            for cell_elem in row_elem
+                            if local_name(cell_elem.tag) == "table-cell"
+                        ]
+                        if any(cells):
+                            rows.append(cells)
+                if rows:
+                    col_count = max(len(r) for r in rows)
+                    table_lines: list[str] = []
+                    for idx, r in enumerate(rows):
+                        padded = r + [""] * (col_count - len(r))
+                        table_lines.append("| " + " | ".join(padded) + " |")
+                        if idx == 0:
+                            table_lines.append("| " + " | ".join(["---"] * col_count) + " |")
+                    parts.append("\n".join(table_lines))
+            else:
+                walk(child)
+
+    walk(root)
+    return "\n\n".join(parts)
+
+
+def _detect_binary_ext(
+    data: bytes,
+    url: str = "",
+    content_type: str = "",
+    content_disposition: str = "",
+) -> str:
+    """Detect genuine supported binary format strictly via magic bytes (never trust URL suffix alone)."""
+    _ = (url, content_type, content_disposition)
+    if data.startswith(b"%PDF-"):
+        return ".pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    if data.startswith(b"PK\x03\x04"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                names = set(zf.namelist())
+                if "word/document.xml" in names:
+                    return ".docx"
+                if "xl/workbook.xml" in names:
+                    return ".xlsx"
+                if "content.xml" in names:
+                    return ".odt"
+        except zipfile.BadZipFile:
+            return ""
+    return ""
+
+
+def _extract_filename_from_cd(content_disposition: str) -> str:
+    """Parse filename*=UTF-8''... or filename="..." from Content-Disposition header."""
+    if not content_disposition:
+        return ""
+    m_ext = re.search(r"filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)", content_disposition)
+    if m_ext:
+        return Path(unquote(m_ext.group(1).strip().strip('"'))).name
+    m_basic = re.search(r'filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\r\n]+)', content_disposition, re.I)
+    if m_basic:
+        raw = (m_basic.group(1) or m_basic.group(2) or "").strip().strip('"')
+        return Path(unquote(raw)).name
+    return ""
+
+
+def _extract_pdf_from_viewer_html(html: str, base_url: str) -> Optional[str]:
+    """Unwrap HTML PDF.js / announcement viewer wrappers to find the direct PDF URL."""
+    patterns = (
+        r'["\'](/uploads/bulletin_file/file/[^"\'\s<>]+\.pdf(?:\?[^"\'\s<>]*)?)["\']',
+        r'DEFAULT_URL\s*=\s*["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']',
+        r'<iframe[^>]+src=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']',
+    )
+    for pat in patterns:
+        match = re.search(pat, html, re.I)
+        if match:
+            return urljoin(base_url, match.group(1).strip())
+    return None
+
+
+def _is_html_payload(data: bytes, content_type: str = "") -> bool:
+    if "text/html" in content_type.lower():
+        return True
+    head = data.lstrip()[:20].lower()
+    return head.startswith((b"<!doctype", b"<html"))
+
+
 def _guess_extension(url: str, content_type: str) -> str:
     parsed_path = urlparse(url).path.lower()
     for ext in ATTACHMENT_EXTENSIONS:
@@ -123,6 +255,7 @@ def _guess_extension(url: str, content_type: str) -> str:
         "application/pdf": ".pdf",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+        "application/vnd.oasis.opendocument.text": ".odt",
         "image/png": ".png",
         "image/jpeg": ".jpg",
         "image/webp": ".webp",
@@ -142,24 +275,39 @@ def _is_attachment_link(href: str) -> bool:
     return any(hint in lower for hint in ATTACHMENT_HINTS)
 
 
+def _score_attachment_candidate(text: str, url: str) -> int:
+    combined = f"{text} {unquote(url)}".lower()
+    score = 0
+    if any(k in combined for k in SYLLABUS_PRIORITY_KEYWORDS):
+        score += 10
+    if any(k in combined for k in LOW_PRIORITY_KEYWORDS):
+        score -= 5
+    return score
+
+
 def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str]]:
     soup = BeautifulSoup(html, "lxml")
 
     base_tag = soup.find("base", href=True)
     effective_base = urljoin(base_url, base_tag["href"].strip()) if base_tag else base_url
 
-    # Collect candidate attachment links before stripping elements
-    seen_links: set[str] = set()
-    attachment_urls: list[str] = []
+    # Collect candidate attachment links before stripping elements, preserving DOM order with priority scoring
+    candidates_by_url: dict[str, tuple[int, int]] = {}
+    order = 0
     for tag in soup.find_all(["a", "iframe"]):
         raw = tag.get("href") or tag.get("src") or ""
         raw = raw.strip()
         if not raw or not _is_attachment_link(raw):
             continue
         abs_url = normalize_gdrive_url(urljoin(effective_base, raw))
-        if abs_url not in seen_links:
-            seen_links.add(abs_url)
-            attachment_urls.append(abs_url)
+        link_text = tag.get_text(" ", strip=True)
+        score = _score_attachment_candidate(link_text, abs_url)
+        if abs_url not in candidates_by_url or score > candidates_by_url[abs_url][0]:
+            if abs_url not in candidates_by_url:
+                order += 1
+                candidates_by_url[abs_url] = (score, order)
+            else:
+                candidates_by_url[abs_url] = (score, candidates_by_url[abs_url][1])
 
     for tag in soup(["script", "style", "noscript", "svg", "nav", "footer"]):
         tag.decompose()
@@ -174,9 +322,30 @@ def _html_to_markdown_and_links(html: str, base_url: str) -> tuple[str, list[str
         or soup
     )
 
+    # Also capture syllabus table images embedded directly in main_node (e.g. ccis.nccu.edu.tw course table JPGs)
+    for img in main_node.find_all("img", src=True):
+        raw_src = img["src"].strip()
+        lower_src = raw_src.lower()
+        if not raw_src or lower_src.startswith("data:") or ".svg" in urlparse(lower_src).path:
+            continue
+        alt_text = (img.get("alt") or "").strip()
+        combined = f"{alt_text} {unquote(lower_src)}"
+        if any(bad in combined.lower() for bad in IMG_IGNORE_KEYWORDS):
+            continue
+        if any(good in combined for good in IMG_SYLLABUS_KEYWORDS):
+            abs_url = urljoin(effective_base, raw_src)
+            score = _score_attachment_candidate(alt_text, abs_url)
+            if abs_url not in candidates_by_url:
+                order += 1
+                candidates_by_url[abs_url] = (score, order)
+
+    sorted_urls = [
+        u for u, _ in sorted(candidates_by_url.items(), key=lambda kv: (-kv[1][0], kv[1][1]))
+    ]
+
     markdown = md(str(main_node), heading_style="ATX")
     markdown = re.sub(r"\n{3,}", "\n\n", markdown).strip()
-    return markdown, attachment_urls
+    return markdown, sorted_urls
 
 
 def _ingest_binary(
@@ -185,21 +354,48 @@ def _ingest_binary(
     data: bytes,
     markdown_parts: list[str],
     attachments: list[BinaryAttachment],
-) -> None:
-    ext = Path(filename).suffix.lower() or _guess_extension(filename, mime_type)
-    if ext == ".docx":
+    ext: Optional[str] = None,
+) -> bool:
+    detected_ext = ext if ext is not None else _detect_binary_ext(data, filename, mime_type)
+    if not detected_ext:
+        return False
+
+    if detected_ext == ".docx":
         extracted = _extract_docx_markdown(data)
         if extracted:
             markdown_parts.append(f"## 附件內容 ({filename})\n\n{extracted}")
-    elif ext == ".xlsx":
+        return True
+    if detected_ext == ".xlsx":
         extracted = _extract_xlsx_markdown(data)
         if extracted:
             markdown_parts.append(f"## 試算表內容 ({filename})\n\n{extracted}")
-    elif ext in {".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
-        resolved_mime = mime_type.split(";")[0].strip() or mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        if ext == ".pdf":
-            resolved_mime = "application/pdf"
-        attachments.append(BinaryAttachment(filename=filename, mime_type=resolved_mime, data=data))
+        return True
+    if detected_ext == ".odt":
+        extracted = _extract_odt_markdown(data)
+        if extracted:
+            markdown_parts.append(f"## ODT 附件內容 ({filename})\n\n{extracted}")
+        return True
+    if detected_ext in {".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+        ext_mime = {
+            ".pdf": "application/pdf",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+        }[detected_ext]
+        attachments.append(BinaryAttachment(filename=filename, mime_type=ext_mime, data=data))
+        return True
+    return False
+
+
+def _resolve_filename(url: str, cd_header: str, ext: str, default_stem: str = "document") -> str:
+    cd_name = _extract_filename_from_cd(cd_header)
+    if cd_name:
+        return cd_name
+    url_name = Path(urlparse(url).path).name
+    if url_name and "." in url_name:
+        return url_name
+    return f"{default_stem}{ext}"
 
 
 def fetch_url(
@@ -233,19 +429,27 @@ def fetch_url(
                 return src
 
             content_type = resp.headers.get("content-type", "")
-            ext = _guess_extension(str(resp.url), content_type)
+            content_disp = resp.headers.get("content-disposition", "")
+            detected_ext = _detect_binary_ext(resp.content, str(resp.url), content_type, content_disp)
             markdown_parts: list[str] = []
             attachments: list[BinaryAttachment] = []
 
-            if ext in ATTACHMENT_EXTENSIONS:
-                filename = Path(urlparse(str(resp.url)).path).name or f"document{ext}"
+            if detected_ext:
+                filename = _resolve_filename(str(resp.url), content_disp, detected_ext)
                 if len(resp.content) <= MAX_ATTACHMENT_BYTES:
-                    _ingest_binary(filename, content_type, resp.content, markdown_parts, attachments)
+                    _ingest_binary(
+                        filename,
+                        content_type,
+                        resp.content,
+                        markdown_parts,
+                        attachments,
+                        ext=detected_ext,
+                    )
                     if not markdown_parts:
-                        markdown_parts.append(f"[二進位附件: {filename} ({content_type})]")
+                        markdown_parts.append(f"[二進位附件: {filename} ({content_type or detected_ext})]")
                 else:
                     markdown_parts.append(f"[附件過大已略過: {filename} ({len(resp.content)} bytes)]")
-            elif "text/html" in content_type.lower() or "<html" in resp.text[:500].lower():
+            elif _is_html_payload(resp.content, content_type):
                 page_md, att_urls = _html_to_markdown_and_links(resp.text, str(resp.url))
                 markdown_parts.append(page_md)
 
@@ -254,11 +458,35 @@ def fetch_url(
                         att_resp = client.get(att_url)
                         if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
                             continue
+
                         att_ct = att_resp.headers.get("content-type", "")
-                        att_ext = _guess_extension(str(att_resp.url), att_ct)
-                        if att_ext in ATTACHMENT_EXTENSIONS:
-                            att_name = Path(urlparse(str(att_resp.url)).path).name or f"attachment{att_ext}"
-                            _ingest_binary(att_name, att_ct, att_resp.content, markdown_parts, attachments)
+                        att_cd = att_resp.headers.get("content-disposition", "")
+                        att_ext = _detect_binary_ext(att_resp.content, str(att_resp.url), att_ct, att_cd)
+
+                        if not att_ext and _is_html_payload(att_resp.content, att_ct):
+                            unwrapped_pdf = _extract_pdf_from_viewer_html(att_resp.text, str(att_resp.url))
+                            if unwrapped_pdf:
+                                att_resp = client.get(unwrapped_pdf)
+                                if att_resp.status_code >= 400 or len(att_resp.content) > MAX_ATTACHMENT_BYTES:
+                                    continue
+                                att_ct = att_resp.headers.get("content-type", "")
+                                att_cd = att_resp.headers.get("content-disposition", "")
+                                att_ext = _detect_binary_ext(
+                                    att_resp.content, str(att_resp.url), att_ct, att_cd
+                                )
+
+                        if att_ext:
+                            att_name = _resolve_filename(
+                                str(att_resp.url), att_cd, att_ext, default_stem="attachment"
+                            )
+                            _ingest_binary(
+                                att_name,
+                                att_ct,
+                                att_resp.content,
+                                markdown_parts,
+                                attachments,
+                                ext=att_ext,
+                            )
                     except Exception:
                         continue
             else:
@@ -280,7 +508,7 @@ def fetch_url(
 
 
 def load_local_file(path: Path) -> UnifiedSource:
-    """Load a local PDF, DOCX, XLSX, image, HTML, or text file into UnifiedSource."""
+    """Load a local PDF, DOCX, XLSX, ODT, image, HTML, or text file into UnifiedSource."""
     if not path.exists():
         return UnifiedSource(source_label=str(path), markdown_text="", error=f"找不到檔案: {path}")
 
@@ -289,9 +517,10 @@ def load_local_file(path: Path) -> UnifiedSource:
     markdown_parts: list[str] = []
     attachments: list[BinaryAttachment] = []
 
-    if ext in {".docx", ".xlsx", ".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+    detected_ext = _detect_binary_ext(raw, path.name)
+    if detected_ext:
         mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        _ingest_binary(path.name, mime, raw, markdown_parts, attachments)
+        _ingest_binary(path.name, mime, raw, markdown_parts, attachments, ext=detected_ext)
         if not markdown_parts:
             markdown_parts.append(f"[本地附件: {path.name}]")
     elif ext in {".html", ".htm"}:
