@@ -18,6 +18,10 @@ on:
         description: "僅輸出更新報告，不寫入檔案與開立 PR"
         type: boolean
         default: false
+      force:
+        description: "忽略雜湊快照強制呼叫 Gemini 重新解析 (建議搭配 program_id 與 dry_run 測試)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,10 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -64,15 +68,22 @@ jobs:
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi
+          if [ "${{ inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
           python tools/ingest/cli.py sync $ARGS
+          if [ -f "${{ runner.temp }}/sync_report.md" ]; then
+            cat "${{ runner.temp }}/sync_report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Validate updated JSON schemas
         run: python tools/ingest/cli.py validate
 
       - name: Set up Go & run backend tests
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
 
       - name: Run Go unit tests
         working-directory: backend
@@ -80,7 +91,7 @@ jobs:
 
       - name: Create Pull Request
         if: ${{ !inputs.dry_run }}
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore(data): 每學期學程課程自動同步更新"
           branch: chore/semester-program-sync
