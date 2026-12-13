@@ -113,6 +113,8 @@ type CategoryResult struct {
 
 // 最終檢核結果
 type CheckResult struct {
+	ProgramID          string           `json:"programID"`
+	Type               string           `json:"type"`
 	ProgramName        string           `json:"programName"`
 	ProgramURL         string           `json:"programUrl"`
 	IsCompleted        bool             `json:"isCompleted"`
@@ -408,7 +410,12 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 	program, ok := programs[programID]
 	if !ok {
 		// 如果學程 ID 無效，回傳一個錯誤結果
-		return CheckResult{ProgramName: fmt.Sprintf("學程 ID %s 不存在", programID)}
+		return CheckResult{
+			ProgramID:         programID,
+			ProgramName:       fmt.Sprintf("學程 ID %s 不存在", programID),
+			CategoryResults:   []CategoryResult{},
+			InProgressCourses: []StudentCourse{},
+		}
 	}
 
 	// 階段 1: 預處理學程要求
@@ -436,7 +443,7 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 
 	// 如果有通識課程超限，加入一個額外的分類結果顯示
 	if len(program.GeneralEducationCourses) > 0 && geLimitExceeded {
-		var gePassed []StudentCourse
+		gePassed := []StudentCourse{}
 		for _, c := range completedCourses {
 			if geCourseNames[c.Name] {
 				gePassed = append(gePassed, c)
@@ -453,6 +460,7 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 			PassedCredits:   geCredits,
 			IsMet:           true,
 			PassedCourses:   gePassed,
+			MissingCourses:  []string{},
 			LimitExceeded:   true,
 			ExceededMessage: "通識課程認列以一門為限 (已自動採計最高學分者)",
 		})
@@ -470,7 +478,16 @@ func checkProgramCompletion(programID string, courses []StudentCourse, studentMa
 		isCompleted = false
 	}
 
+	if categoryResults == nil {
+		categoryResults = []CategoryResult{}
+	}
+	if inProgressCourses == nil {
+		inProgressCourses = []StudentCourse{}
+	}
+
 	return CheckResult{
+		ProgramID:          programID,
+		Type:               program.Type,
 		ProgramName:        program.Name,
 		ProgramURL:         program.URL,
 		IsCompleted:        isCompleted,
@@ -553,7 +570,7 @@ func checkProgramsHandler(w http.ResponseWriter, r *http.Request) {
 	programIDs := strings.Split(programIDsStr, ",")
 
 	// 執行檢核
-	var results []CheckResult
+	results := []CheckResult{}
 	for _, id := range programIDs {
 		result := checkProgramCompletion(id, studentCourses, major)
 		results = append(results, result)
@@ -674,7 +691,7 @@ func recommendProgramsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	// 6. 篩選前五名 (包含並列)
-	var topRecommendations []Recommendation
+	topRecommendations := []Recommendation{}
 	if len(recommendations) > 0 {
 		currentRank := 1
 		lastRemaining := recommendations[0].RemainingCredits

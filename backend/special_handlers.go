@@ -98,8 +98,8 @@ func filterAndProcessCourses(
 ) ([]StudentCourse, []StudentCourse) {
 	_ = localRequirements
 
-	var relevantPassed []StudentCourse
-	var inProgressCourses []StudentCourse
+	relevantPassed := []StudentCourse{}
+	inProgressCourses := []StudentCourse{}
 
 	// A. 基礎篩選
 	for _, course := range rawCourses {
@@ -115,7 +115,7 @@ func filterAndProcessCourses(
 	// B. 修習中視同已修課程 (allow_in_progress_courses)
 	if len(program.AllowInProgressCourses) > 0 {
 		allowSet := buildNormalizedSet(program.AllowInProgressCourses)
-		var remainingInProgress []StudentCourse
+		remainingInProgress := []StudentCourse{}
 		for _, c := range inProgressCourses {
 			if allowSet[c.Name] {
 				c.IsPassed = true
@@ -149,7 +149,7 @@ func filterAndProcessCourses(
 		}
 		if len(termRules) > 0 {
 			filterByTerm := func(list []StudentCourse) []StudentCourse {
-				var out []StudentCourse
+				out := []StudentCourse{}
 				for _, c := range list {
 					keep := true
 					for _, tr := range termRules {
@@ -507,7 +507,7 @@ func filterFullYearPairCourses(courses []StudentCourse, customMsg string) ([]Stu
 		}
 	}
 
-	var valid []StudentCourse
+	valid := []StudentCourse{}
 	var removedNames []string
 	for name, p := range pairMap {
 		if p.hasSem1 && p.hasSem2 {
@@ -532,13 +532,16 @@ func filterFullYearPairCourses(courses []StudentCourse, customMsg string) ([]Stu
 
 // processStandardRequirements 處理學程分類要求計算 (核心通用邏輯)
 func processStandardRequirements(program Program, localRequirements []ProgramRequirement, completedCourses []StudentCourse) ([]CategoryResult, float64) {
-	var categoryResults []CategoryResult
+	categoryResults := []CategoryResult{}
 	effectiveTotalCredits := 0.0
 
 	assignedCourses := assignOverlapCourses(program, localRequirements, completedCourses)
 
 	for idx, req := range localRequirements {
 		passedInThisCategory := assignedCourses[idx]
+		if passedInThisCategory == nil {
+			passedInThisCategory = []StudentCourse{}
+		}
 
 		limitExceeded := false
 		exceededMsg := ""
@@ -572,7 +575,7 @@ func processStandardRequirements(program Program, localRequirements []ProgramReq
 		passedCount := len(uniquePassedCourseNames)
 
 		// 計算未修課程
-		var missingCourses []string
+		missingCourses := []string{}
 		for _, reqCourse := range req.Courses {
 			if !uniquePassedCourseNames[reqCourse] {
 				missingCourses = append(missingCourses, reqCourse)
@@ -700,7 +703,7 @@ func postprocessResults(
 
 		reqMet := reqIdx != -1 && categoryResults[reqIdx].PassedCount >= rule.MinCount
 		if !reqMet {
-			var newPassed []StudentCourse
+			newPassed := []StudentCourse{}
 			uniqueNames := make(map[string]bool)
 			newCredits := 0.0
 			removedCredits := 0.0
@@ -780,6 +783,7 @@ func postprocessResults(
 			LimitExceeded:   false,
 			ExceededMessage: msg,
 			PassedCourses:   []StudentCourse{},
+			MissingCourses:  []string{},
 			HideCourseList:  true,
 		}
 

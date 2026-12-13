@@ -128,7 +128,8 @@ const executeCheck = async () => {
             throw new Error(`檢核失敗: ${response.status} - ${errorText}`);
         }
 
-        checkResults.value = await response.json();
+        const data = await response.json();
+        checkResults.value = Array.isArray(data) ? data : [];
         currentPage.value = 1;
         uploadStatus.value = `檢核完成。共檢核 ${checkResults.value.length} 個學程。`;
 
@@ -168,7 +169,8 @@ const executeRecommendation = async () => {
         });
 
         if (!response.ok) throw new Error('推薦分析失敗');
-        recommendationResults.value = await response.json();
+        const data = await response.json();
+        recommendationResults.value = Array.isArray(data) ? data : [];
         hasRunRecommendation.value = true;
 
         const completed = recommendationResults.value.filter(r => r.isCompleted);
@@ -732,7 +734,7 @@ onUnmounted(() => {
                         <PaginationControl :currentPage="currentPage" :totalPages="totalPages" @change="changePage" />
                     </div>
 
-                    <CheckResultCard v-for="result in visibleCheckResults" :key="result.programName" :result="result" />
+                    <CheckResultCard v-for="result in visibleCheckResults" :key="result.programID || result.programName" :result="result" />
 
                     <!-- 下方分頁控制 -->
                     <div v-if="checkResults.length > pageSize" class="pt-6 pb-2">

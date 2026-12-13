@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gorilla/mux"
@@ -188,8 +189,18 @@ func TestAPICheckProgramsAndBadRequest(t *testing.T) {
 		t.Fatalf("POST /api/check 預期 200，實際 %d: %s", resp.StatusCode, string(raw))
 	}
 
+	rawBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("讀取 /api/check 回應失敗: %v", err)
+	}
+	for _, nullField := range []string{`"passedCourses":null`, `"missingCourses":null`, `"categoryResults":null`, `"inProgressCourses":null`} {
+		if strings.Contains(string(rawBody), nullField) {
+			t.Errorf("/api/check 回應不應包含 %s", nullField)
+		}
+	}
+
 	var results []CheckResult
-	if err := json.NewDecoder(resp.Body).Decode(&results); err != nil {
+	if err := json.Unmarshal(rawBody, &results); err != nil {
 		t.Fatalf("解碼 CheckResult 失敗: %v", err)
 	}
 	if len(results) != 3 {
@@ -198,6 +209,9 @@ func TestAPICheckProgramsAndBadRequest(t *testing.T) {
 
 	// fintech: 計算機概論 + 計算機程式設計互斥僅採計 1 門 (3 學分) + 用Python學財務計量 (3 學分) + 財務管理 (3 學分) = 9.0
 	fintechRes := results[0]
+	if fintechRes.ProgramID != "fintech" || fintechRes.Type != "credit" {
+		t.Errorf("fintech 預期 ProgramID='fintech' Type='credit'，實際 ProgramID=%q Type=%q", fintechRes.ProgramID, fintechRes.Type)
+	}
 	if fintechRes.TotalPassedCredits != "9.0" {
 		t.Errorf("fintech 預期 TotalPassedCredits=9.0，實際 %s", fintechRes.TotalPassedCredits)
 	}
@@ -283,5 +297,57 @@ func TestAPIRecommendPrograms(t *testing.T) {
 				t.Errorf("同剩餘學分時完成度應遞減")
 			}
 		}
+	}
+}
+
+func TestAPIEmptyArraysNotNull(t *testing.T) {
+	srv := setupTestServer(t)
+	defer srv.Close()
+
+	// 學生僅修一門無關課程：check 與 recommend 皆不應回傳 null 陣列
+	studentJSON := `[
+		{
+			"課業學習": {
+				"aboutMe": { "registerMajor": "資訊管理學系" },
+				"gradeRecordList": [
+					{
+						"AcademicYear": "113",
+						"gradeRecords": [
+							{ "courseName": "體育", "credit": "0", "score": "通過", "academicYear": "113", "semester": "1" }
+						]
+					}
+				]
+			}
+		}
+	]`
+
+	checkReq := buildMultipartStudentRequest(t, srv.URL+"/api/check", studentJSON, "PPESA")
+	checkResp, err := http.DefaultClient.Do(checkReq)
+	if err != nil {
+		t.Fatalf("POST /api/check 失敗: %v", err)
+	}
+	defer checkResp.Body.Close()
+	checkRaw, _ := io.ReadAll(checkResp.Body)
+	if checkResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/check 預期 200，實際 %d: %s", checkResp.StatusCode, string(checkRaw))
+	}
+	for _, nullField := range []string{`"passedCourses":null`, `"missingCourses":null`, `"categoryResults":null`, `"inProgressCourses":null`} {
+		if strings.Contains(string(checkRaw), nullField) {
+			t.Errorf("無修課紀錄時 /api/check 不應回傳 %s", nullField)
+		}
+	}
+
+	recReq := buildMultipartStudentRequest(t, srv.URL+"/api/recommend", studentJSON, "")
+	recResp, err := http.DefaultClient.Do(recReq)
+	if err != nil {
+		t.Fatalf("POST /api/recommend 失敗: %v", err)
+	}
+	defer recResp.Body.Close()
+	recRaw, _ := io.ReadAll(recResp.Body)
+	if recResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/recommend 預期 200，實際 %d: %s", recResp.StatusCode, string(recRaw))
+	}
+	if strings.TrimSpace(string(recRaw)) != "[]" {
+		t.Errorf("無推薦學程時 /api/recommend 應回傳 [] 而非 null，實際: %s", strings.TrimSpace(string(recRaw)))
 	}
 }

@@ -149,16 +149,16 @@ const progressPercentage = computed(() => {
                             </span>
                             <span
                                 :class="((cat.requiredCount > 0 || cat.requiredCredits > 0) && cat.isMet) ? 'text-emerald-600 font-bold' : 'text-stone-800'">
-                                {{ cat.passedCredits.toFixed(1) }} 學分 / {{ cat.passedCount }} 門
+                                {{ (cat.passedCredits ?? 0).toFixed(1) }} 學分 / {{ cat.passedCount }} 門
                             </span>
                         </div>
 
                         <!-- Course List -->
                         <ul v-if="!cat.hideCourseList" class="space-y-1">
-                            <li v-if="cat.passedCourses.length === 0" class="text-sm text-stone-400 italic py-1">
+                            <li v-if="(cat.passedCourses || []).length === 0" class="text-sm text-stone-400 italic py-1">
                                 無符合課程
                             </li>
-                            <li v-for="c in cat.passedCourses" :key="c.name + c.semester"
+                            <li v-for="c in cat.passedCourses || []" :key="c.name + c.semester"
                                 class="flex justify-between items-center text-sm py-1.5 px-2 rounded hover:bg-stone-50 transition-colors group/item">
                                 <span class="font-medium text-stone-700 truncate pr-2">{{ c.name }}</span>
                                 <div
