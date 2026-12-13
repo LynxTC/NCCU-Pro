@@ -181,6 +181,11 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     return "429" in msg or "RESOURCE_EXHAUSTED" in msg
 
 
+def _is_transient_error(exc: Exception) -> bool:
+    msg = str(exc).upper()
+    return "503" in msg or "UNAVAILABLE" in msg
+
+
 def _call_extract_with_retry(
     extract_fn: Any,
     *,
@@ -201,6 +206,15 @@ def _call_extract_with_retry(
         if _is_rate_limit_error(exc):
             if retry_wait > 0:
                 time.sleep(retry_wait)
+            return extract_fn(
+                source=source,
+                program_name=program_name,
+                existing_program=existing_program,
+                model_name=model_name,
+            )
+        if _is_transient_error(exc):
+            if retry_wait > 0:
+                time.sleep(min(retry_wait, 10.0))
             return extract_fn(
                 source=source,
                 program_name=program_name,

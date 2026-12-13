@@ -41,13 +41,14 @@ type ProgramRequirement struct {
 	Courses             []string `json:"courses"` // 課程名稱列表
 }
 
-// 單科/群組課程規則 (學分上下限、修習學年度限制)
+// 單科/群組課程規則 (學分上下限、修習學年度/學期限制)
 type CourseRule struct {
 	Courses    []string `json:"courses"`
 	MaxCredits float64  `json:"max_credits,omitempty"` // 群組累計最高認列學分
 	MinCredits float64  `json:"min_credits,omitempty"` // 群組累計最低修習學分 (未達則不認列)
 	MaxYear    int      `json:"max_year,omitempty"`    // 至多認列至該學年度 (含)
 	MinYear    int      `json:"min_year,omitempty"`    // 至少須從該學年度 (含) 起修習
+	Semester   string   `json:"semester,omitempty"`    // 僅認列特定學期 ("1"=上學期/-1, "2"=下學期/-2)
 }
 
 // 跨分類合計或涵蓋群數規則

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any, Optional
 
 from google import genai
@@ -25,13 +26,17 @@ SYSTEM_PROMPT = """你是國立政治大學 (NCCU) 學分學程與微學程課�
    - **唯一例外**：若該學程規定「同一位教師開設之課程至多認列 N 門」（`max_per_instructor > 0`），才在課程名稱後方加上半形括號教師名，例如 `東南亞發展與治理(楊昊)`。
    - 若一格內寫「A 或 B」、「A / B」代表兩門不同課名且各自獨立存在於選課系統，請拆分為兩筆課名。
    - **辨識統稱／佔位課名**：若新文件僅寫集合統稱（例如「原住民族語言（一）／（二）」、「任選本院英語授課課程」、「本系選修課程」），而 `existing_program` 對應分類已展開為實際課名清單，**禁止**將該統稱放進 `courses`，也**禁止**把既有具體課名列入 `removed_courses`；請直接保留該分類既有具體課名，並在 `rule_warnings` 註記「文件僅列統稱，請人工確認有無新增語種或開課」即可。
-3. **嚴格保留既有分類名稱**：若提供 `existing_program` JSON，只要語意相同，**必須逐字沿用**其 `requirements[].category` 命名（不可自行改寫或增減字元），僅補充或修正分類內的課程與數字；唯有官網確實新增或重組全新分類時才調整，並在 `change_summary` 說明。
+3. **嚴格保留既有分類名稱與門檻數值**：
+   - 若提供 `existing_program` JSON，只要語意相同，**必須逐字沿用**其 `requirements[].category` 命名（不可自行改寫或增減字元），僅補充或修正分類內的課程與數字；唯有官網確實新增或重組全新分類時才調整，並在 `change_summary` 說明。
+   - 若 `existing_program` 該分類已有 `min_count`、`min_credits`、`max_count`、`max_credits`，除非新文件明確修改該單一分類門檻，否則請保留原數值，勿歸零。
+   - 若同一選修學分池拆成多個分類（例如「學士班」與「碩士班」共用 12 學分，僅要求碩士班至少 1 門），**切勿**把總學分（如 `12.0`）設在單一子分類上，應維持 `min_count: 1`。
+   - 若總學分與各分類學分門檻未變動，請沿用 `existing_program.description` 精簡描述，勿改寫成冗長段落。
 4. **安全加法原則 (Additive-first)**：若 `existing_program` 中有舊課程未出現在新文件中，仍請在 `removed_courses` 明確列出（可能是已停開但舊生仍認列的課程）。
 5. **將特殊規則直接對應至宣告式欄位**（不要留給人工寫程式）：
    - 通識課程（全學程至多認列一門）→ 同時列入 `general_education_courses` 與對應分類 `courses`。
    - 同教師限修 N 門 → 設定 `max_per_instructor`。
    - 互斥課程群組擇一認列（例如「計算機概論/計算機程式設計/計算機程式」擇一）→ 設定 `mutually_exclusive_groups`。
-   - 單科或群組學分上限/下限或修習學年限制 → 設定 `course_rules` (`max_credits`, `min_credits`, `max_year`, `min_year`)。
+   - 單科或群組學分上限/下限或修習學年/學期限制 → 設定 `course_rules` (`max_credits`, `min_credits`, `max_year`, `min_year`, `semester`)；其中若科目表為表示「僅認列該學年課的上半/下半學期（實際成績單課名並無 `(上)`/`(下)`）」而在課名後方加上 `(上)` 或 `(下)`，請於 `courses` 僅保留純課名（不含 `(上)`/`(下)`），並在 `course_rules` 設定 `semester: "1"`（僅認上學期 `-1`）或 `semester: "2"`（僅認下學期 `-2`）。
    - 須修畢同一語言/課程上下學期 (-1 與 -2) → 在該分類設定 `require_full_year_pair: true`。
    - 跨分類合計至少 N 門或至少涵蓋 N 群 → 設定 `cross_category_rules`。
    - 條件式課程（修 A 課須同時修 B 分類至少 1 門）→ 設定 `conditional_courses`。
@@ -42,6 +47,22 @@ SYSTEM_PROMPT = """你是國立政治大學 (NCCU) 學分學程與微學程課�
 """
 
 
+def _load_local_env() -> None:
+    """Load KEY=VALUE pairs from repo-root .env.local if present without overwriting existing env vars."""
+    env_path = Path(__file__).resolve().parents[2] / ".env.local"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and val:
+            os.environ.setdefault(key, val)
+
+
 def extract_program(
     source: UnifiedSource,
     program_name: str,
@@ -49,6 +70,7 @@ def extract_program(
     model_name: Optional[str] = None,
 ) -> ExtractionResult:
     """Normalize a UnifiedSource into an ExtractionResult via Gemini."""
+    _load_local_env()
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("環境變數 GEMINI_API_KEY 未設定，請先設定您的 Gemini API Key。")

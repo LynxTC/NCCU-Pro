@@ -134,7 +134,7 @@ program-checker/
   * `general_education_courses`: 通識課程列表（全域至多採計 1 門）
   * `max_per_instructor`: 同名教師開課認列門數上限（課名可採 `課程名稱(教師名)`）
   * `mutually_exclusive_groups`: 同性質互斥課群 `string[][]`（每群擇一採計最高學分者）
-  * `course_rules`: 單科/群組限制陣列（支援 `max_credits`、`min_credits`、`max_year`、`min_year`）
+  * `course_rules`: 單科/群組限制陣列（支援 `max_credits`、`min_credits`、`max_year`、`min_year`、`semester`）
   * `allow_in_progress_courses`: 修習中亦視同已修畢的課程清單
   * `cross_category_rules`: 跨分類合計門數 (`min_total_count`) 或至少涵蓋群數 (`min_matched_categories`)
   * `conditional_courses`: 須同時修畢另一分類指定門數始得認列的課程規則

@@ -102,6 +102,40 @@ class TestNormalizationAndValidation(unittest.TestCase):
             self.assertIn("typo_field", joined)
             self.assertIn("數位鑑", joined)
 
+    def test_validate_course_rules_semester(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            data = {
+                "社科院": {
+                    "sem_ok": {
+                        "name": "學期限制測試",
+                        "min_credits": 6.0,
+                        "course_rules": [{"courses": ["憲法"], "semester": "1"}],
+                        "requirements": [{"category": "必修", "courses": ["憲法"]}],
+                    },
+                    "sem_bad": {
+                        "name": "無效學期測試",
+                        "min_credits": 6.0,
+                        "course_rules": [{"courses": ["憲法"], "semester": "3"}],
+                        "requirements": [{"category": "必修", "courses": ["憲法"]}],
+                    },
+                }
+            }
+            (tmp_dir / "credit_programs.json").write_text(
+                json.dumps(data, ensure_ascii=False), encoding="utf-8"
+            )
+            for fn in ("micro_programs.json", "commerce_specialty_programs.json"):
+                (tmp_dir / fn).write_text("{}", encoding="utf-8")
+            (tmp_dir / "taica_programs.json").write_text(
+                '{"categories": {}, "programs": {}}', encoding="utf-8"
+            )
+            (tmp_dir / "departments_grouped.json").write_text("{}", encoding="utf-8")
+
+            errors = validate_all_data_files(tmp_dir)
+            joined = "\n".join(errors)
+            self.assertNotIn("sem_ok", joined)
+            self.assertIn("sem_bad.course_rules[0].semester", joined)
+
 
 class TestSafeMergeProgram(unittest.TestCase):
     def test_additive_first_preserves_old_courses_rules_and_categories(self) -> None:
@@ -209,6 +243,71 @@ class TestSafeMergeProgram(unittest.TestCase):
         self.assertTrue(summary.changed)
         self.assertEqual(merged["requirements"][0]["courses"], ["課程類一"])
         self.assertEqual(summary.added_courses, ["課程類一"])
+
+    def test_preserves_thresholds_and_description_when_omitted_or_unchanged(self) -> None:
+        existing = {
+            "name": "測試學程",
+            "min_credits": 15.0,
+            "description": "修習達 15 學分",
+            "url": "https://example.nccu.edu.tw",
+            "requirements": [
+                {"category": "群修課程", "min_credits": 3.0, "min_count": 1, "courses": ["課A"]}
+            ],
+        }
+        extraction = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "測試學程",
+                    "min_credits": 15.0,
+                    "description": "一段被重寫的很長描述",
+                    "url": "https://example.nccu.edu.tw",
+                    "requirements": [
+                        {"category": "群修課程", "min_credits": 3.0, "min_count": 0, "courses": ["課A"]}
+                    ],
+                }
+            )
+        )
+        merged, summary = safe_merge_program(existing, extraction)
+        self.assertEqual(merged["requirements"][0]["min_count"], 1)
+        self.assertEqual(merged["description"], "修習達 15 學分")
+        self.assertFalse(summary.changed)
+
+        extraction_changed = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "測試學程",
+                    "min_credits": 16.0,
+                    "description": "修習達 16 學分",
+                    "requirements": [
+                        {"category": "群修課程", "min_credits": 4.0, "min_count": 1, "courses": ["課A"]}
+                    ],
+                }
+            )
+        )
+        merged2, summary2 = safe_merge_program(existing, extraction_changed)
+        self.assertTrue(summary2.changed)
+        self.assertEqual(merged2["description"], "修習達 16 學分")
+        self.assertTrue(any("min_credits" in w for w in summary2.warnings))
+
+    def test_preserves_course_rules_semester_on_compact_and_merge(self) -> None:
+        extraction = _ExtractionStub(
+            program=_ProgramStub(
+                {
+                    "name": "PPESA",
+                    "min_credits": 19.0,
+                    "course_rules": [{"courses": ["中華民國憲法及政府"], "semester": "1"}],
+                    "requirements": [
+                        {"category": "群B：政治", "min_count": 1, "courses": ["中華民國憲法及政府"]}
+                    ],
+                }
+            )
+        )
+        merged, summary = safe_merge_program(None, extraction)
+        self.assertTrue(summary.changed)
+        self.assertEqual(
+            merged["course_rules"],
+            [{"courses": ["中華民國憲法及政府"], "semester": "1"}],
+        )
 
 
 @unittest.skipUnless(HAS_ADAPTER_DEPS, "Optional adapter dependencies not installed")

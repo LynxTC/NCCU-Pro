@@ -325,3 +325,40 @@ func TestCrossCategoryMinMatchedGroupsPrecisionHealth(t *testing.T) {
 		t.Errorf("修畢兩群應達標，實際 IsMet=%v PassedCount=%d", cross2.IsMet, cross2.PassedCount)
 	}
 }
+
+func TestCourseRulesSemesterPPESA(t *testing.T) {
+	mustLoadTestData(t)
+
+	// 上學期 (-1) 之「中華民國憲法及政府」應認列
+	resSem1 := checkProgramCompletion("PPESA", []StudentCourse{
+		makeCourse("中華民國憲法及政府", 2, "85", "113-1"),
+	}, "政治學系")
+	grpSem1 := findCategoryResult(t, resSem1, "群B：政治")
+	if !grpSem1.IsMet || grpSem1.PassedCount != 1 {
+		t.Errorf("上學期 (113-1) 中華民國憲法及政府應認列於群B：政治，實際 IsMet=%v PassedCount=%d", grpSem1.IsMet, grpSem1.PassedCount)
+	}
+
+	// 下學期 (-2) 之「中華民國憲法及政府」不應認列
+	resSem2 := checkProgramCompletion("PPESA", []StudentCourse{
+		makeCourse("中華民國憲法及政府", 2, "88", "113-2"),
+	}, "政治學系")
+	grpSem2 := findCategoryResult(t, resSem2, "群B：政治")
+	if grpSem2.IsMet || grpSem2.PassedCount != 0 {
+		t.Errorf("下學期 (113-2) 中華民國憲法及政府不應認列於群B：政治，實際 IsMet=%v PassedCount=%d", grpSem2.IsMet, grpSem2.PassedCount)
+	}
+
+	// 修習中課程同樣受 semester="1" 限制
+	resInProg2 := checkProgramCompletion("PPESA", []StudentCourse{
+		makeCourse("中華民國憲法及政府", 2, "成績未到或無成績", "114-2"),
+	}, "政治學系")
+	if len(resInProg2.InProgressCourses) != 0 {
+		t.Errorf("下學期 (114-2) 修習中之中華民國憲法及政府不應計入 InProgressCourses，實際 %d", len(resInProg2.InProgressCourses))
+	}
+
+	resInProg1 := checkProgramCompletion("PPESA", []StudentCourse{
+		makeCourse("中華民國憲法及政府", 2, "成績未到或無成績", "114-1"),
+	}, "政治學系")
+	if len(resInProg1.InProgressCourses) != 1 {
+		t.Errorf("上學期 (114-1) 修習中之中華民國憲法及政府應計入 InProgressCourses 長度為 1，實際 %d", len(resInProg1.InProgressCourses))
+	}
+}

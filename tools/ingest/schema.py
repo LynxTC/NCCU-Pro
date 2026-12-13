@@ -32,6 +32,10 @@ class CourseRuleSchema(BaseModel):
     min_credits: float = Field(default=0.0, ge=0.0, description="群組累計最低修習學分 (未達不採計)")
     max_year: int = Field(default=0, ge=0, description="至多認列至該民國學年度 (含)")
     min_year: int = Field(default=0, ge=0, description="至少須從該民國學年度 (含) 起修習")
+    semester: Optional[Literal["1", "2"]] = Field(
+        default=None,
+        description="僅認列特定學期：'1'=第一學期/上學期(-1)、'2'=第二學期/下學期(-2)",
+    )
 
 
 class CrossCategoryRuleSchema(BaseModel):
@@ -78,7 +82,7 @@ class ProgramSchema(BaseModel):
         default_factory=list, description="同性質互斥課程群組，每組僅擇一認列"
     )
     course_rules: list[CourseRuleSchema] = Field(
-        default_factory=list, description="單科或群組學分上下限 / 學年度限制"
+        default_factory=list, description="單科或群組學分上下限 / 學年度／學期限制"
     )
     allow_in_progress_courses: list[str] = Field(
         default_factory=list, description="修習中(尚無成績)亦視同已修畢的特定課程"

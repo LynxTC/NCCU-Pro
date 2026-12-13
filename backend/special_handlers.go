@@ -74,6 +74,19 @@ func parseAcademicYear(semester string) (int, bool) {
 	return year, true
 }
 
+// parseSemesterTerm 從 "113-1" 格式解析學期別 ("1" 或 "2")
+func parseSemesterTerm(semester string) (string, bool) {
+	parts := strings.Split(semester, "-")
+	if len(parts) < 2 {
+		return "", false
+	}
+	term := strings.TrimSpace(parts[1])
+	if term == "" {
+		return "", false
+	}
+	return term, true
+}
+
 // filterAndProcessCourses 階段 2: 篩選並套用宣告式課程前處理規則
 func filterAndProcessCourses(
 	program Program,
@@ -114,36 +127,48 @@ func filterAndProcessCourses(
 		inProgressCourses = remainingInProgress
 	}
 
-	// C. 修習學年度限制 (course_rules.min_year / max_year)
+	// C. 修習學年度與學期限制 (course_rules.min_year / max_year / semester)
 	if len(program.CourseRules) > 0 {
-		type yearRule struct {
-			courses map[string]bool
-			minYear int
-			maxYear int
+		type termRule struct {
+			courses  map[string]bool
+			minYear  int
+			maxYear  int
+			semester string
 		}
-		var yearRules []yearRule
+		var termRules []termRule
 		for _, r := range program.CourseRules {
-			if r.MinYear > 0 || r.MaxYear > 0 {
-				yearRules = append(yearRules, yearRule{
-					courses: buildNormalizedSet(r.Courses),
-					minYear: r.MinYear,
-					maxYear: r.MaxYear,
+			sem := strings.TrimSpace(r.Semester)
+			if r.MinYear > 0 || r.MaxYear > 0 || sem != "" {
+				termRules = append(termRules, termRule{
+					courses:  buildNormalizedSet(r.Courses),
+					minYear:  r.MinYear,
+					maxYear:  r.MaxYear,
+					semester: sem,
 				})
 			}
 		}
-		if len(yearRules) > 0 {
-			filterByYear := func(list []StudentCourse) []StudentCourse {
+		if len(termRules) > 0 {
+			filterByTerm := func(list []StudentCourse) []StudentCourse {
 				var out []StudentCourse
 				for _, c := range list {
 					keep := true
-					for _, yr := range yearRules {
-						if yr.courses[c.Name] {
-							if year, ok := parseAcademicYear(c.Semester); ok {
-								if yr.maxYear > 0 && year > yr.maxYear {
-									keep = false
-									break
+					for _, tr := range termRules {
+						if tr.courses[c.Name] {
+							if tr.minYear > 0 || tr.maxYear > 0 {
+								if year, ok := parseAcademicYear(c.Semester); ok {
+									if tr.maxYear > 0 && year > tr.maxYear {
+										keep = false
+										break
+									}
+									if tr.minYear > 0 && year < tr.minYear {
+										keep = false
+										break
+									}
 								}
-								if yr.minYear > 0 && year < yr.minYear {
+							}
+							if tr.semester != "" {
+								term, ok := parseSemesterTerm(c.Semester)
+								if !ok || term != tr.semester {
 									keep = false
 									break
 								}
@@ -156,8 +181,8 @@ func filterAndProcessCourses(
 				}
 				return out
 			}
-			relevantPassed = filterByYear(relevantPassed)
-			inProgressCourses = filterByYear(inProgressCourses)
+			relevantPassed = filterByTerm(relevantPassed)
+			inProgressCourses = filterByTerm(inProgressCourses)
 		}
 	}
 

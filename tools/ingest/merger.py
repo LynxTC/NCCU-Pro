@@ -149,6 +149,9 @@ def _schema_to_compact_dict(program: ProgramSchema) -> dict[str, Any]:
             for k in ("max_year", "min_year"):
                 if r.get(k, 0) > 0:
                     rule_d[k] = int(r[k])
+            sem = normalize_text(str(r.get("semester") or ""))
+            if sem in ("1", "2"):
+                rule_d["semester"] = sem
             if rule_d["courses"]:
                 rules.append(rule_d)
         if rules:
@@ -269,6 +272,17 @@ def safe_merge_program(
             if old_r.get("full_year_pair_message"):
                 combined_r["full_year_pair_message"] = old_r["full_year_pair_message"]
 
+        if not allow_delete:
+            for thresh_key in ("min_count", "min_credits", "max_count", "max_credits"):
+                old_val = old_r.get(thresh_key, 0)
+                new_val = combined_r.get(thresh_key, 0)
+                if old_val > 0 and not new_val:
+                    combined_r[thresh_key] = old_val
+                elif combined_r.get(thresh_key, 0) != old_val:
+                    summary.warnings.append(
+                        f"分類「{cat}」之 {thresh_key} 由 {old_val} 變更為 {combined_r.get(thresh_key, 0)}，請人工複核"
+                    )
+
         old_courses = old_r["courses"]
         new_courses = new_r["courses"]
         if allow_delete:
@@ -295,6 +309,28 @@ def safe_merge_program(
                 )
 
     merged["requirements"] = merged_reqs
+
+    old_min_credits = existing.get("min_credits")
+    if merged["min_credits"] != old_min_credits:
+        summary.warnings.append(
+            f"學程總學分 min_credits 由 {old_min_credits} 變更為 {merged['min_credits']}，請人工複核"
+        )
+
+    thresholds_changed = merged["min_credits"] != old_min_credits
+    if not thresholds_changed:
+        old_thresh_map = {
+            r["category"]: {k: r.get(k, 0) for k in ("min_count", "min_credits", "max_count", "max_credits")}
+            for r in old_reqs
+        }
+        new_thresh_map = {
+            r["category"]: {k: r.get(k, 0) for k in ("min_count", "min_credits", "max_count", "max_credits")}
+            for r in merged_reqs
+        }
+        thresholds_changed = old_thresh_map != new_thresh_map
+
+    existing_desc = normalize_text(existing.get("description", ""))
+    if existing_desc and not thresholds_changed:
+        merged["description"] = existing_desc
     for rc in extraction.removed_courses:
         norm_rc = normalize_text(rc)
         if norm_rc and norm_rc not in summary.missing_from_new:
@@ -353,6 +389,17 @@ def _validate_program_obj(prog_id: str, prog: Any, errors: list[str], source_fil
 
     for c in prog.get("general_education_courses") or []:
         _check_nfkc(c, f"{prefix}.general_education_courses", errors)
+
+    for idx, rule in enumerate(prog.get("course_rules") or []):
+        cr_prefix = f"{prefix}.course_rules[{idx}]"
+        if not isinstance(rule, dict):
+            errors.append(f"{cr_prefix}: 必須為物件")
+            continue
+        for c in rule.get("courses") or []:
+            _check_nfkc(c, f"{cr_prefix}.courses", errors)
+        sem = rule.get("semester")
+        if sem not in (None, "", "1", "2"):
+            errors.append(f"{cr_prefix}.semester 必須為 '1' 或 '2' (實際: {sem!r})")
 
 
 def validate_all_data_files(data_dir: Path) -> list[str]:
