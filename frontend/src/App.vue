@@ -4,6 +4,8 @@ import CheckResultCard from './components/CheckResultCard.vue';
 import AppModals from './components/AppModals.vue';
 import FileUpload from './components/FileUpload.vue';
 import PaginationControl from './components/PaginationControl.vue';
+import CurriculumMapView from './components/CurriculumMapView.vue';
+import SmartSearchView from './components/SmartSearchView.vue';
 
 // --- 狀態管理 ---
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || ''; // 生產環境使用後端網址，開發時空字串由 Vite proxy 轉發
@@ -429,19 +431,45 @@ onUnmounted(() => {
 
         <!-- 頁籤切換 -->
         <div class="flex justify-center mb-10 animate-entry delay-200">
-            <div class="bg-stone-200/50 p-1.5 rounded-2xl inline-flex shadow-inner backdrop-blur-sm">
+            <div class="bg-stone-200/50 p-1.5 rounded-2xl inline-flex flex-wrap justify-center gap-1 shadow-inner backdrop-blur-sm">
                 <button @click="activeTab = 'recommendation'"
-                    class="py-2.5 px-6 sm:px-8 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-2 font-serif tracking-wide"
+                    class="py-2.5 px-4 sm:px-6 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-1.5 font-serif tracking-wide"
                     :class="activeTab === 'recommendation' ? 'bg-white text-emerald-900 shadow-md transform scale-105' : 'text-stone-500 hover:text-stone-700'">
-                    <span>🔮</span> 智慧學程推薦
+                    <span>🔮</span> 智慧推薦
                 </button>
                 <button @click="activeTab = 'check'"
-                    class="py-2.5 px-6 sm:px-8 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-2 font-serif tracking-wide"
+                    class="py-2.5 px-4 sm:px-6 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-1.5 font-serif tracking-wide"
                     :class="activeTab === 'check' ? 'bg-white text-emerald-900 shadow-md transform scale-105' : 'text-stone-500 hover:text-stone-700'">
-                    <span>✏️</span> 個別學程要求
+                    <span>✏️</span> 個別檢核
+                </button>
+                <button @click="activeTab = 'map'"
+                    class="py-2.5 px-4 sm:px-6 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-1.5 font-serif tracking-wide"
+                    :class="activeTab === 'map' ? 'bg-white text-emerald-900 shadow-md transform scale-105' : 'text-stone-500 hover:text-stone-700'">
+                    <span>🗺️</span> 課程地圖
+                    <span class="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Beta</span>
+                </button>
+                <button @click="activeTab = 'smart-search'"
+                    class="py-2.5 px-4 sm:px-6 rounded-xl text-sm sm:text-base font-bold transition-all duration-300 focus:outline-none flex items-center gap-1.5 font-serif tracking-wide"
+                    :class="activeTab === 'smart-search' ? 'bg-white text-emerald-900 shadow-md transform scale-105' : 'text-stone-500 hover:text-stone-700'">
+                    <span>✨</span> 智慧搜尋
+                    <span class="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Beta</span>
                 </button>
             </div>
         </div>
+
+        <!-- 實驗功能：課程地圖編製 -->
+        <CurriculumMapView v-if="activeTab === 'map'"
+            :backendUrl="BACKEND_URL"
+            :studentFile="studentFile"
+            :selectedProgramIds="selectedProgramIds"
+            @add-program="addProgramToSelection" />
+
+        <!-- 實驗功能：AI 智慧搜尋 -->
+        <SmartSearchView v-if="activeTab === 'smart-search'"
+            :backendUrl="BACKEND_URL"
+            :studentFile="studentFile"
+            :selectedProgramIds="selectedProgramIds"
+            @add-program="addProgramToSelection" />
 
         <!-- 新增：學程推薦區塊 -->
         <div v-if="activeTab === 'recommendation'" class="mb-8 animate-entry delay-300">

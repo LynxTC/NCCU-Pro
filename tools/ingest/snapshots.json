@@ -299,7 +299,7 @@
         "checked_at": "2026-12-12T17:56:26.562639+00:00",
         "llm_synced_at": "2026-12-12T17:56:26.562639+00:00"
     },
-    "micro_programs.json:社會科學學院:museum": {
+    "micro_programs.json:社會科學學院:museum_micro": {
         "url": "http://museumprogram.nccu.edu.tw/pages/news_20251202-1.html",
         "content_hash": "71eec29b62bddc03bc842e473245997bd6eccb299830231900fd5c6730cf9244",
         "checked_at": "2026-12-12T17:56:29.655897+00:00",
@@ -431,7 +431,7 @@
         "checked_at": "2026-12-12T17:59:16.490436+00:00",
         "llm_synced_at": "2026-12-12T17:59:16.490436+00:00"
     },
-    "micro_programs.json:外國語文學院:translation_cross_cultural": {
+    "micro_programs.json:外國語文學院:translation_cross_cultural_micro": {
         "url": "https://foreign.nccu.edu.tw/portfolio-item/%e7%bf%bb%e8%ad%af%e8%88%87%e8%b7%a8%e6%96%87%e5%8c%96%e5%be%ae%e5%ad%b8%e7%a8%8b/",
         "content_hash": "0eab10f75ea2f52f515de85b3e98a5067f1b0938dec3a6f9c9b119dde568250c",
         "checked_at": "2026-12-12T17:59:30.834334+00:00",

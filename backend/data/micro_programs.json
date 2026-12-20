@@ -487,7 +487,7 @@
                 }
             ]
         },
-        "museum": {
+        "museum_micro": {
             "name": "博物館微學程",
             "min_credits": 9.0,
             "description": "至少修滿 9 學分（須至少含一門「博物館學群」課程）",
@@ -1221,7 +1221,7 @@
                 }
             ]
         },
-        "translation_cross_cultural": {
+        "translation_cross_cultural_micro": {
             "name": "翻譯與跨文化微學程",
             "min_credits": 8.0,
             "description": "應修總學分 8 學分，必須在「翻譯領域」與「跨文化領域」中至少各選一門課。跨文化領域課程不得僅限於一個語種。",

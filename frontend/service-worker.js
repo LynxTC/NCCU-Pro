@@ -1,4 +1,4 @@
-const CACHE_NAME = 'program-checker-swr-v1';
+const CACHE_NAME = 'program-checker-swr-v2';
 const urlsToCache = [
     '/',
     '/index.html',
@@ -32,19 +32,31 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-    // Stale-While-Revalidate 策略
+    const req = event.request;
+    const url = new URL(req.url);
+
+    // Never cache non-GET requests, API calls, or Vite dev modules (prevents stale UI/data)
+    if (
+        req.method !== 'GET' ||
+        url.pathname.startsWith('/api/') ||
+        url.pathname.startsWith('/@') ||
+        url.pathname.startsWith('/src/') ||
+        url.pathname.startsWith('/node_modules/')
+    ) {
+        return;
+    }
+
+    // Stale-While-Revalidate strategy for static shell assets
     event.respondWith(
-        caches.match(event.request)
+        caches.match(req)
             .then(cachedResponse => {
-                // 1. 無論有沒有快取，都發起網路請求去抓最新版 (Revalidate)
-                const fetchPromise = fetch(event.request).then(networkResponse => {
-                    // 將最新的資源存入快取
-                    const responseToCache = networkResponse.clone();
-                    caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseToCache));
+                const fetchPromise = fetch(req).then(networkResponse => {
+                    if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+                        const responseToCache = networkResponse.clone();
+                        caches.open(CACHE_NAME).then(cache => cache.put(req, responseToCache));
+                    }
                     return networkResponse;
                 });
-
-                // 2. 如果有快取就先回傳快取 (Stale)，沒有才回傳網路請求的結果
                 return cachedResponse || fetchPromise;
             })
     );

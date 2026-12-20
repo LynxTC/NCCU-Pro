@@ -774,6 +774,12 @@ func main() {
 		fmt.Printf("載入系所資料失敗: %v\n", err)
 		os.Exit(1)
 	}
+	// 載入離線 AI 語意索引與學程關聯圖譜 (選用，失敗不阻斷既有服務)
+	if err := loadAIIndex(); err != nil {
+		fmt.Printf("提示: 未載入 AI 索引 (%v)，實驗性 AI 端點將停用\n", err)
+	} else {
+		fmt.Printf("已載入 AI 索引: %d 個學程 (LLM 啟用: %v)\n", aiIndex.ProgramCount, getGeminiAPIKey() != "")
+	}
 
 	r := mux.NewRouter()
 	// ... 你的路由設定 ...
@@ -782,6 +788,9 @@ func main() {
 	r.HandleFunc("/api/programs", getPrograms).Methods("GET")
 	r.HandleFunc("/api/check", checkProgramsHandler).Methods("POST", "OPTIONS")
 	r.HandleFunc("/api/recommend", recommendProgramsHandler).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/ai/status", aiStatusHandler).Methods("GET")
+	r.HandleFunc("/api/curriculum-map", curriculumMapHandler).Methods("POST", "OPTIONS")
+	r.HandleFunc("/api/smart-search", smartSearchHandler).Methods("POST", "OPTIONS")
 
 	// 設定靜態檔案服務 (PWA 支援)
 	// 前端檔案位於 ../frontend 目錄 (假設 backend 與 frontend 為同級目錄)
